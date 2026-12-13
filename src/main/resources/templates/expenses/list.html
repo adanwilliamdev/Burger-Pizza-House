@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Contas a pagar', 'expenses', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions">
+    <a class="btn outline" th:href="@{/finance}">Resultado do mês</a>
+    <a class="btn" th:href="@{/expenses/new}">+ Nova despesa</a>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card stat"><div class="ico">$</div>
+      <div><p class="label">A pagar</p><p class="value" th:text="${@fmt.money(totals.openTotal())}">R$ 0,00</p>
+        <p class="small muted" th:text="${totals.openCount()} + ' conta(s)'">0 contas</p></div></div>
+    <div class="card stat" th:classappend="${totals.overdueCount() > 0} ? 'warn'"><div class="ico">⚠</div>
+      <div><p class="label">Vencidas</p><p class="value" th:text="${@fmt.money(totals.overdueTotal())}">R$ 0,00</p>
+        <p class="small muted" th:text="${totals.overdueCount()} + ' conta(s)'">0 contas</p></div></div>
+  </div>
+
+  <div class="card">
+    <form class="card-body row filters" method="get" th:action="@{/expenses}">
+      <select class="select w-170" name="view" aria-label="Situação">
+        <option th:each="o : ${views}" th:value="${o.name()}" th:text="${o.label}" th:selected="${filterView == o}">A pagar</option>
+      </select>
+      <select class="select w-200" name="category" aria-label="Categoria">
+        <option value="">Todas as categorias</option>
+        <option th:each="c : ${expenseCategories}" th:value="${c.name()}" th:text="${c.label}" th:selected="${filterCategory == c}">Aluguel</option>
+      </select>
+      <label class="date-filter"><span class="muted small">Vence de</span>
+        <input class="input w-150" type="date" name="start_date" th:value="${filterStart}" aria-label="Vencimento inicial"></label>
+      <label class="date-filter"><span class="muted small">até</span>
+        <input class="input w-150" type="date" name="end_date" th:value="${filterEnd}" aria-label="Vencimento final"></label>
+      <button class="btn outline" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-body flush table-wrap">
+      <table th:if="${!expenses.isEmpty()}">
+        <thead><tr><th>Descrição</th><th class="hide-sm">Categoria</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th class="actions">Ações</th></tr></thead>
+        <tbody>
+          <tr th:each="e : ${expenses}">
+            <td class="fw-500">
+              <span th:text="${e.description()}">Aluguel</span>
+              <a class="link small" th:if="${e.purchaseId() != null}" th:href="@{/purchases/{id}(id=${e.purchaseId()})}">ver compra</a>
+            </td>
+            <td class="hide-sm" th:text="${e.category().label}">Aluguel</td>
+            <td th:text="${#temporals.format(e.dueDate(), 'dd/MM/yyyy')}">01/01/2026</td>
+            <td class="nowrap" th:text="${@fmt.money(e.amount())}">R$ 0,00</td>
+            <td>
+              <span class="badge st-delivered" th:if="${e.paid()}">Paga</span>
+              <span class="badge st-cancelled" th:if="${!e.paid() and e.overdue()}">Vencida</span>
+              <span class="badge st-pending" th:if="${!e.paid() and !e.overdue()}">A pagar</span>
+            </td>
+            <td class="actions">
+              <form class="inline-form" method="post" th:action="@{/expenses/{id}/pay(id=${e.id()})}" th:if="${!e.paid()}">
+                <button class="btn sm" type="submit">Pagar</button></form>
+              <form class="inline-form" method="post" th:action="@{/expenses/{id}/reopen(id=${e.id()})}" th:if="${e.paid()}"
+                    data-confirm="Desfazer o pagamento desta despesa?">
+                <button class="btn ghost sm" type="submit">Desfazer</button></form>
+              <a class="btn ghost sm" th:href="@{/expenses/{id}/edit(id=${e.id()})}">Editar</a>
+              <form class="inline-form" method="post" th:action="@{/expenses/{id}/delete(id=${e.id()})}" data-confirm="Excluir esta despesa?">
+                <button class="btn ghost sm text-destructive" type="submit">Excluir</button></form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${expenses.isEmpty()}">Nenhuma despesa encontrada para os filtros selecionados.</p>
+      <th:block th:replace="~{fragments :: pager('Paginação das despesas')}"></th:block>
+    </div>
+  </div>
+</section>
+</body>
+</html>
