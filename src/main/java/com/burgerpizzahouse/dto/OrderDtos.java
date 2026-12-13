@@ -34,7 +34,17 @@ public final class OrderDtos {
             @NotNull(message = "O pedido precisa ter ao menos um item") @Valid List<OrderItemRequest> items,
             @DecimalMin(value = "0", message = "O desconto não pode ser negativo.") BigDecimal discount,
             @DecimalMin(value = "0", message = "A taxa de entrega não pode ser negativa.") BigDecimal deliveryFee,
-            String note) {
+            String note,
+            /** Cupom de desconto (opcional); aplicado sobre os itens, somado ao desconto manual. */
+            String couponCode) {
+
+        /** Pedido sem cupom (mantém compatível quem já monta o pedido sem esse campo). */
+        public OrderCreateRequest(String customerName, String customerPhone, String customerAddress, OrderType type,
+                                  PaymentMethod paymentMethod, List<OrderItemRequest> items, BigDecimal discount,
+                                  BigDecimal deliveryFee, String note) {
+            this(customerName, customerPhone, customerAddress, type, paymentMethod, items, discount, deliveryFee,
+                    note, null);
+        }
     }
 
     /**
@@ -116,7 +126,9 @@ public final class OrderDtos {
             BigDecimal amountReceived,
             BigDecimal change,
             String cancelReason,
-            Boolean stockReturned) {
+            Boolean stockReturned,
+            Long customerId,
+            String couponCode) {
     }
 
     public record StockShortage(Long ingredientId, String ingredientName, BigDecimal required, BigDecimal available) {
