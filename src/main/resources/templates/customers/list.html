@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Clientes', 'customers', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions"><a class="btn" th:href="@{/customers/new}">+ Novo cliente</a></div>
+
+  <div class="card" th:if="${topCustomers != null and !topCustomers.isEmpty()}">
+    <div class="card-header"><h2 class="card-title">Melhores clientes</h2></div>
+    <div class="card-body stack-sm">
+      <div class="row-between" th:each="c, st : ${topCustomers}">
+        <div class="rank"><span class="n" th:text="${st.count}">1</span>
+          <a class="fw-500 link" th:href="@{/customers/{id}(id=${c.id()})}" th:text="${c.name()}">Cliente</a></div>
+        <span class="muted" th:text="${c.orders()} + ' pedido(s) · ' + ${@fmt.money(c.totalSpent())}">3 pedidos · R$ 0,00</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <form class="card-body row filters" method="get" th:action="@{/customers}">
+      <input class="input search" type="search" name="q" maxlength="100" th:value="${filterQuery}"
+             placeholder="Nome ou telefone" aria-label="Buscar cliente" enterkeyhint="search">
+      <button class="btn outline" type="submit">Buscar</button>
+      <a class="btn ghost" th:href="@{/customers}" th:if="${!filterQuery.isEmpty()}">Limpar</a>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-body flush table-wrap">
+      <table th:if="${!customers.isEmpty()}">
+        <thead><tr><th>Nome</th><th>Telefone</th><th class="hide-md">Endereço</th><th>Situação</th><th class="actions">Ações</th></tr></thead>
+        <tbody>
+          <tr th:each="c : ${customers}">
+            <td class="fw-500"><a class="link" th:href="@{/customers/{id}(id=${c.id()})}" th:text="${c.name()}">Maria</a></td>
+            <td th:text="${c.phone() ?: '—'}">—</td>
+            <td class="hide-md muted" th:text="${c.address() ?: '—'}">—</td>
+            <td><span class="badge st-delivered" th:if="${c.active()}">Ativo</span><span class="badge st-pending" th:if="${!c.active()}">Inativo</span></td>
+            <td class="actions"><a class="btn ghost sm" th:href="@{/customers/{id}(id=${c.id()})}">Ver</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${customers.isEmpty()}">Nenhum cliente encontrado. Os clientes são cadastrados sozinhos quando um pedido tem telefone.</p>
+      <th:block th:replace="~{fragments :: pager('Paginação dos clientes')}"></th:block>
+    </div>
+  </div>
+</section>
+</body>
+</html>
