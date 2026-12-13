@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Relatórios', 'reports', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="card">
+    <form class="card-body row filters" method="get" th:action="@{/reports}">
+      <label class="date-filter"><span class="muted small">De</span>
+        <input class="input w-150" type="date" name="start_date" th:value="${r.startDate()}" aria-label="Data inicial"></label>
+      <label class="date-filter"><span class="muted small">Até</span>
+        <input class="input w-150" type="date" name="end_date" th:value="${r.endDate()}" aria-label="Data final"></label>
+      <button class="btn outline" type="submit">Gerar</button>
+      <a class="btn ghost" th:href="@{/reports/orders.csv(start_date=${r.startDate()}, end_date=${r.endDate()})}">⬇ Exportar pedidos (CSV)</a>
+    </form>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card stat"><div class="ico">$</div>
+      <div><p class="label">Faturamento</p><p class="value" th:text="${@fmt.money(r.revenue())}">R$ 0,00</p></div></div>
+    <div class="card stat"><div class="ico">🛍</div>
+      <div><p class="label">Pedidos</p><p class="value" th:text="${r.orders()}">0</p></div></div>
+    <div class="card stat"><div class="ico">🧾</div>
+      <div><p class="label">Ticket médio</p><p class="value" th:text="${@fmt.money(r.averageTicket())}">R$ 0,00</p></div></div>
+    <div class="card stat"><div class="ico">✖</div>
+      <div><p class="label">Cancelados</p><p class="value" th:text="${r.cancelledOrders()}">0</p></div></div>
+  </div>
+
+  <p class="empty card" th:if="${!hasSales}">Nenhuma venda no período selecionado.</p>
+
+  <th:block th:if="${hasSales}">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Por categoria</h2></div>
+        <div class="card-body stack-sm">
+          <div class="stack-sm gap-6" th:each="c : ${r.byCategory()}">
+            <div class="row-between"><span class="fw-500" th:text="${c.category().label}">Pizza</span>
+              <span th:text="${@fmt.money(c.revenue())} + ' · ' + ${c.units()} + ' un.'">R$ 0,00</span></div>
+            <div class="meter"><span class="meter-fill" th:data-width="${c.sharePercent()}"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Por forma de pagamento</h2></div>
+        <div class="card-body stack-sm">
+          <div class="stack-sm gap-6" th:each="m : ${r.byPaymentMethod()}">
+            <div class="row-between"><span class="fw-500" th:text="${m.method().label}">Pix</span>
+              <span th:text="${@fmt.money(m.revenue())} + ' · ' + ${m.orders()} + ' pedido(s)'">R$ 0,00</span></div>
+            <div class="meter"><span class="meter-fill" th:data-width="${m.sharePercent()}"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Por tipo de pedido</h2></div>
+        <div class="card-body stack-sm">
+          <div class="stack-sm gap-6" th:each="t : ${r.byType()}">
+            <div class="row-between"><span class="fw-500" th:text="${t.type().label}">Entrega</span>
+              <span th:text="${@fmt.money(t.revenue())} + ' · ' + ${t.orders()} + ' pedido(s)'">R$ 0,00</span></div>
+            <div class="meter"><span class="meter-fill" th:data-width="${t.sharePercent()}"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Por dia da semana</h2></div>
+        <div class="card-body">
+          <div class="bars">
+            <div class="bar-col" th:each="d : ${r.byWeekday()}">
+              <div class="bar" th:data-height="${d.barHeight()}"
+                   th:title="${d.label()} + ' — ' + ${@fmt.money(d.revenue())} + ' (' + ${d.orders()} + ' pedidos)'"></div>
+              <span class="bar-label" th:text="${d.label()}">Seg</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Pedidos por hora do dia</h2></div>
+      <div class="card-body">
+        <div class="bars">
+          <div class="bar-col" th:each="h : ${r.byHour()}">
+            <div class="bar" th:data-height="${h.barHeight()}"
+                 th:title="${h.hour()} + 'h — ' + ${@fmt.money(h.revenue())} + ' (' + ${h.orders()} + ' pedidos)'"></div>
+            <span class="bar-label" th:text="${h.hour()}">19</span>
+          </div>
+        </div>
+        <p class="small muted mt-8">Faturamento por hora no fuso do negócio. Passe o mouse sobre a barra para ver o valor.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Produtos (curva ABC e margem)</h2></div>
+      <div class="card-body flush table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Un.</th><th>Receita</th><th class="hide-sm">Custo</th><th>Margem</th><th class="hide-sm">Part.</th><th>ABC</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${r.products()}">
+              <td class="fw-500" th:text="${p.name()}">Pizza</td>
+              <td th:text="${p.units()}">0</td>
+              <td class="nowrap" th:text="${@fmt.money(p.revenue())}">R$ 0,00</td>
+              <td class="nowrap hide-sm" th:text="${@fmt.money(p.cost())}">R$ 0,00</td>
+              <td class="nowrap" th:text="${@fmt.money(p.margin())} + ' (' + ${p.marginPercent()} + '%)'">R$ 0,00</td>
+              <td class="hide-sm" th:text="${p.sharePercent()} + '%'">0%</td>
+              <td><span class="badge" th:classappend="${p.abcClass() == 'A'} ? 'st-delivered' : (${p.abcClass() == 'B'} ? 'st-preparing' : 'st-pending')" th:text="${p.abcClass()}">A</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="card-body"><p class="small muted">Classe A: produtos que juntos fazem 80% da receita; B: até 95%; C: o restante. O custo usa o valor cadastrado em cada produto.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body stack-sm">
+        <div class="summary-row"><span>Descontos concedidos</span><span th:text="${@fmt.money(r.discounts())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>Taxas de entrega cobradas</span><span th:text="${@fmt.money(r.deliveryFees())}">R$ 0,00</span></div>
+      </div>
+    </div>
+  </th:block>
+</section>
+</body>
+</html>
