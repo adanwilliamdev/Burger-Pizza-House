@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Registrar compra', 'purchases', ~{::section})}">
+<body>
+<section>
+  <div class="stack">
+    <div class="alert alert-error" role="alert" th:if="${errors != null and !errors.isEmpty()}">
+      <ul><li th:each="e : ${errors}" th:text="${e}">Erro</li></ul>
+    </div>
+    <form class="stack" method="post" th:action="@{/purchases}">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Dados da compra</h2></div>
+        <div class="card-body form-grid">
+          <div class="field"><label for="supplierId">Fornecedor</label>
+            <select class="select" id="supplierId" name="supplierId">
+              <option value="">Sem fornecedor</option>
+              <option th:each="s : ${supplierOptions}" th:value="${s.id()}" th:text="${s.name()}"
+                      th:selected="${v['supplierId'] == s.id().toString()}">Distribuidora</option>
+            </select></div>
+          <div class="field"><label for="purchasedOn">Data da compra</label>
+            <input class="input" id="purchasedOn" name="purchasedOn" type="date" th:value="${v['purchasedOn']}">
+            <span class="hint">Vazio = hoje.</span></div>
+          <div class="field"><label for="invoiceNumber">Nº da nota (opcional)</label>
+            <input class="input" id="invoiceNumber" name="invoiceNumber" maxlength="60" th:value="${v['invoiceNumber']}"></div>
+          <div class="field"><label for="note">Observações</label>
+            <input class="input" id="note" name="note" th:value="${v['note']}"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Itens comprados</h2></div>
+        <div class="card-body flush table-wrap">
+          <table>
+            <thead><tr><th>Ingrediente</th><th>Quantidade</th><th>Custo por unidade (R$)</th></tr></thead>
+            <tbody>
+              <tr th:each="i : ${rows}">
+                <td><select class="select" th:name="'ingredient_' + ${i}" aria-label="Ingrediente">
+                  <option value="">—</option>
+                  <option th:each="g : ${ingredientOptions}" th:value="${g.id()}"
+                          th:text="${g.name()} + ' (' + ${g.unit()} + ')'"
+                          th:selected="${v['ingredient_' + i] == g.id().toString()}">Farinha</option>
+                </select></td>
+                <td><input class="input w-150" type="number" min="0" step="0.0001" th:name="'quantity_' + ${i}"
+                           th:value="${v['quantity_' + i]}" aria-label="Quantidade"></td>
+                <td><input class="input w-150" type="number" min="0" step="0.01" th:name="'unitCost_' + ${i}"
+                           th:value="${v['unitCost_' + i]}" aria-label="Custo por unidade"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body"><p class="small muted">Linhas em branco são ignoradas. Ao salvar, o estoque aumenta e o custo do ingrediente passa a ser a média ponderada entre o que havia e o que foi comprado.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Pagamento</h2></div>
+        <div class="card-body form-grid">
+          <label class="check full"><input type="checkbox" name="createExpense" value="true"
+                 th:checked="${v['createExpense'] == 'true' or v['createExpense'] == 'on'}"> Lançar em contas a pagar</label>
+          <div class="field"><label for="dueDate">Vencimento</label>
+            <input class="input" id="dueDate" name="dueDate" type="date" th:value="${v['dueDate']}">
+            <span class="hint">Vazio = data da compra.</span></div>
+          <label class="check"><input type="checkbox" name="paid" value="true"
+                 th:checked="${v['paid'] == 'true' or v['paid'] == 'on'}"> Já foi paga</label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a class="btn outline" th:href="@{/purchases}">Cancelar</a>
+        <button class="btn" type="submit">Registrar compra</button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>
