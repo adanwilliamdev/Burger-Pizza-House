@@ -5,5 +5,7 @@ public enum StockReason {
     ORDER,
     ORDER_CANCEL,
     MANUAL_ADD,
-    MANUAL_REMOVE
+    MANUAL_REMOVE,
+    /** Entrada de mercadoria registrada em Compras. */
+    PURCHASE
 }
