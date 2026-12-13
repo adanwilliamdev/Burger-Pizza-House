@@ -88,6 +88,32 @@ O projeto prioriza consistência transacional, controle de concorrência, segura
 - Fechamento de caixa por data.
 - Consolidação por forma de pagamento.
 
+### 🙋 Clientes
+- Cadastro automático: todo pedido com telefone válido cria (ou reaproveita) o cliente — o telefone, só com dígitos, é a chave, então "(38) 99999-0000" e "38999990000" são a mesma pessoa
+- No novo pedido, **Buscar** (ou digitar o telefone) preenche nome e endereço de quem já comprou
+- Ficha com pedidos, total gasto, ticket médio e último pedido; ranking dos melhores clientes
+- O histórico de pedidos antigos é aproveitado na migração `V4`
+
+### 🍳 Cozinha
+- Painel com os pedidos em andamento em três colunas (novos, em preparo, prontos), tempo de espera e alerta de atraso
+- Avança a etapa com um toque; a tela se atualiza sozinha a cada 15 segundos (htmx)
+
+### 🛒 Compras e fornecedores
+- Compra de mercadoria soma ao estoque, lança no livro-razão (`PURCHASE`) e recalcula o **custo médio ponderado** do ingrediente — tudo na mesma transação, com as linhas travadas em ordem de id como nos pedidos
+- Pode gerar a conta a pagar da compra (já paga ou com vencimento)
+
+### 💰 Financeiro
+- Contas a pagar por categoria, com vencidas em destaque, pagamento/estorno e lançamentos mensais recorrentes (aluguel, internet...)
+- **Resultado gerencial** do mês (receita − CMV − despesas operacionais) e **fluxo de caixa** (recebido − pago); insumos não são contados duas vezes
+
+### 📈 Relatórios
+- Vendas por categoria, forma de pagamento, tipo de pedido, dia da semana e hora do dia
+- Ranking de produtos com margem e **curva ABC**; exportação de pedidos em CSV (abre no Excel em português, protegido contra injeção de fórmula)
+
+### 🏷️ Cupons
+- Desconto percentual ou fixo, pedido mínimo, validade e limite de usos; o uso é consumido de forma atômica (`UPDATE ... WHERE used_count < max_uses`), então pedidos simultâneos nunca passam do limite
+- O cupom é aplicado na mesma transação do pedido: se falhar (esgotado, mínimo, estoque), nada é gravado
+
 ### 🔐 Segurança e permissões
 
 | Perfil | Permissões |
@@ -346,6 +372,21 @@ Documentação interativa:
 
 - `/docs`
 - `/v3/api-docs`
+
+### Novos endpoints
+
+| Método | Rota | Perfil |
+|--------|------|--------|
+| GET | `/api/customers?q=&limit=&page=` | todos |
+| GET | `/api/customers/by-phone?phone=` | todos |
+| GET / POST | `/api/customers`, `/api/customers/{id}` | todos |
+| PUT / DELETE | `/api/customers/{id}` | ADMIN, MANAGER |
+| GET | `/api/coupons/validate?code=&subtotal=` | todos |
+| GET / POST / PUT | `/api/coupons` | ADMIN, MANAGER |
+| GET | `/api/reports/sales?start_date=&end_date=` | ADMIN, MANAGER |
+| GET | `/api/finance/summary?month=AAAA-MM` | ADMIN, MANAGER |
+
+`POST /api/orders` aceita o campo opcional `coupon_code`.
 
 ## 📁 Estrutura do projeto
 
