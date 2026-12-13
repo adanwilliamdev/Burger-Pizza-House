@@ -8,6 +8,7 @@ import com.burgerpizzahouse.dto.OrderDtos.OrderResponse;
 import com.burgerpizzahouse.dto.OrderDtos.PaymentRequest;
 import com.burgerpizzahouse.dto.OrderDtos.StatusUpdateRequest;
 import com.burgerpizzahouse.security.AppUserDetails;
+import com.burgerpizzahouse.service.CheckoutService;
 import com.burgerpizzahouse.service.OrderService;
 import com.burgerpizzahouse.service.OrderService.OrderFilter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,9 +44,11 @@ public class OrderApiController {
     public static final String TOTAL_COUNT_HEADER = "X-Total-Count";
 
     private final OrderService orders;
+    private final CheckoutService checkout;
 
-    public OrderApiController(OrderService orders) {
+    public OrderApiController(OrderService orders, CheckoutService checkout) {
         this.orders = orders;
+        this.checkout = checkout;
     }
 
     /**
@@ -73,7 +76,7 @@ public class OrderApiController {
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse create(@Valid @RequestBody OrderCreateRequest request,
                                 @AuthenticationPrincipal AppUserDetails user) {
-        return orders.create(user.getId(), request);
+        return checkout.create(user.getId(), request);
     }
 
     @GetMapping("/{id}")
