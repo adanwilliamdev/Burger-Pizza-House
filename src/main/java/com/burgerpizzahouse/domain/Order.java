@@ -34,6 +34,14 @@ public class Order extends AuditedEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** Cadastro do cliente (opcional): preenchido quando o pedido tem um telefone válido. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    @Column(name = "coupon_code", length = 40)
+    private String couponCode;
+
     @Column(name = "customer_name", length = 150)
     private String customerName;
 
@@ -160,6 +168,22 @@ public class Order extends AuditedEntity {
 
     public User getUser() {
         return user;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(Customer customer) {
+        this.customer = customer;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
     }
 
     public String getCustomerName() {
