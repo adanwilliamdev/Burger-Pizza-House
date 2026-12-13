@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Compras', 'purchases', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions">
+    <a class="btn outline" th:href="@{/suppliers}">Fornecedores</a>
+    <a class="btn" th:href="@{/purchases/new}">+ Registrar compra</a>
+  </div>
+  <div class="card">
+    <div class="card-body flush table-wrap">
+      <table th:if="${!purchases.isEmpty()}">
+        <thead><tr><th>Nº</th><th>Data</th><th>Fornecedor</th><th class="hide-md">Nota</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${purchases}">
+            <td><a class="link" th:href="@{/purchases/{id}(id=${p.id()})}" th:text="'#' + ${p.id()}">#1</a></td>
+            <td th:text="${#temporals.format(p.purchasedOn(), 'dd/MM/yyyy')}">01/01/2026</td>
+            <td th:text="${p.supplierName() ?: '—'}">—</td>
+            <td class="hide-md muted" th:text="${p.invoiceNumber() ?: '—'}">—</td>
+            <td class="nowrap" th:text="${@fmt.money(p.total())}">R$ 0,00</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${purchases.isEmpty()}">Nenhuma compra registrada. Registre as compras para repor o estoque e acompanhar o custo dos ingredientes.</p>
+      <th:block th:replace="~{fragments :: pager('Paginação das compras')}"></th:block>
+    </div>
+  </div>
+</section>
+</body>
+</html>
