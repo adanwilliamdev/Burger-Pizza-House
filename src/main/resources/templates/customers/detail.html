@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Cliente', 'customers', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions">
+    <a class="btn outline" th:href="@{/customers}">‹ Clientes</a>
+    <th:block sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+      <a class="btn outline" th:href="@{/customers/{id}/edit(id=${detail.customer().id()})}">Editar</a>
+      <form class="inline-form" method="post" th:action="@{/customers/{id}/active(id=${detail.customer().id()})}">
+        <input type="hidden" name="active" th:value="${!detail.customer().active()}">
+        <button class="btn outline" type="submit" th:text="${detail.customer().active()} ? 'Desativar' : 'Reativar'">Desativar</button>
+      </form>
+      <form class="inline-form" method="post" th:action="@{/customers/{id}/delete(id=${detail.customer().id()})}"
+            data-confirm="Excluir este cliente? Só é possível se ele nunca fez pedido.">
+        <button class="btn ghost text-destructive" type="submit">Excluir</button>
+      </form>
+    </th:block>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card stat"><div class="ico">🛍</div>
+      <div><p class="label">Pedidos</p><p class="value" th:text="${detail.orderCount()}">0</p></div></div>
+    <div class="card stat"><div class="ico">$</div>
+      <div><p class="label">Total gasto</p><p class="value" th:text="${@fmt.money(detail.totalSpent())}">R$ 0,00</p></div></div>
+    <div class="card stat"><div class="ico">🧾</div>
+      <div><p class="label">Ticket médio</p><p class="value" th:text="${@fmt.money(detail.averageTicket())}">R$ 0,00</p></div></div>
+    <div class="card stat"><div class="ico">⏱</div>
+      <div><p class="label">Último pedido</p><p class="value fs-18" th:text="${@fmt.dateTime(detail.lastOrderAt())}">—</p></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title" th:text="${detail.customer().name()}">Cliente</h2>
+      <span class="badge st-pending" th:if="${!detail.customer().active()}">Inativo</span></div>
+    <div class="card-body stack-sm">
+      <p><span class="muted">Telefone: </span><span th:text="${detail.customer().phone() ?: '—'}">—</span></p>
+      <p><span class="muted">Endereço: </span><span th:text="${detail.customer().address() ?: '—'}">—</span></p>
+      <p th:if="${detail.customer().notes() != null}"><span class="muted">Observações: </span><span th:text="${detail.customer().notes()}">—</span></p>
+      <p class="small muted" th:text="'Cliente desde ' + ${@fmt.dateTime(detail.customer().createdAt())}">Cliente desde</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Últimos pedidos</h2></div>
+    <div class="card-body flush table-wrap">
+      <table th:if="${!orders.isEmpty()}">
+        <thead><tr><th>Nº</th><th>Tipo</th><th>Status</th><th>Total</th><th class="hide-md">Quando</th></tr></thead>
+        <tbody>
+          <tr th:each="o : ${orders}">
+            <td><a class="link" th:href="@{/orders/{id}(id=${o.id()})}" th:text="'#' + ${o.number()}">#1</a></td>
+            <td th:text="${o.type().label}">Entrega</td>
+            <td><span class="badge" th:classappend="${o.status().cssClass}" th:text="${o.status().label}">Pendente</span></td>
+            <td class="nowrap" th:text="${@fmt.money(o.total())}">R$ 0,00</td>
+            <td class="muted hide-md" th:text="${@fmt.dateTime(o.createdAt())}">—</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${orders.isEmpty()}">Este cliente ainda não fez pedidos.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
