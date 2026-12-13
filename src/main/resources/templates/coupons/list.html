@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Cupons', 'coupons', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions"><a class="btn" th:href="@{/coupons/new}">+ Novo cupom</a></div>
+  <div class="card">
+    <div class="card-body flush table-wrap">
+      <table th:if="${!coupons.isEmpty()}">
+        <thead><tr><th>Código</th><th>Desconto</th><th class="hide-sm">Pedido mínimo</th><th>Usos</th><th class="hide-md">Validade</th><th>Situação</th><th class="actions">Ações</th></tr></thead>
+        <tbody>
+          <tr th:each="c : ${coupons}">
+            <td class="fw-500"><span th:text="${c.code()}">PROMO10</span><br><span class="small muted" th:text="${c.description()}"></span></td>
+            <td th:text="${c.discountLabel()}">10%</td>
+            <td class="hide-sm" th:text="${c.minOrder().signum() > 0} ? ${@fmt.money(c.minOrder())} : '—'">—</td>
+            <td th:text="${c.usedCount()} + (${c.maxUses() != null} ? ' / ' + ${c.maxUses()} : '')">0</td>
+            <td class="hide-md" th:text="${c.validUntil() != null} ? ${#temporals.format(c.validUntil(), 'dd/MM/yyyy')} : 'Sem prazo'">—</td>
+            <td>
+              <span class="badge st-delivered" th:if="${c.status() == 'Ativo'}">Ativo</span>
+              <span class="badge st-pending" th:if="${c.status() != 'Ativo'}" th:text="${c.status()}">Inativo</span>
+            </td>
+            <td class="actions">
+              <a class="btn ghost sm" th:href="@{/coupons/{id}/edit(id=${c.id()})}">Editar</a>
+              <form class="inline-form" method="post" th:action="@{/coupons/{id}/active(id=${c.id()})}">
+                <input type="hidden" name="active" th:value="${!c.active()}">
+                <button class="btn ghost sm" type="submit" th:text="${c.active()} ? 'Desativar' : 'Ativar'">Desativar</button>
+              </form>
+              <form class="inline-form" method="post" th:action="@{/coupons/{id}/delete(id=${c.id()})}" data-confirm="Excluir este cupom?">
+                <button class="btn ghost sm text-destructive" type="submit">Excluir</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${coupons.isEmpty()}">Nenhum cupom criado. O cupom é digitado no carrinho do novo pedido.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
