@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Fornecedores', 'suppliers', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions">
+    <a class="btn outline" th:href="@{/purchases}">Ver compras</a>
+    <a class="btn" th:href="@{/suppliers/new}">+ Novo fornecedor</a>
+  </div>
+  <div class="card">
+    <div class="card-body flush table-wrap">
+      <table th:if="${!suppliers.isEmpty()}">
+        <thead><tr><th>Nome</th><th>Telefone</th><th class="hide-md">E-mail</th><th>Situação</th><th class="actions">Ações</th></tr></thead>
+        <tbody>
+          <tr th:each="s : ${suppliers}">
+            <td class="fw-500" th:text="${s.name()}">Distribuidora</td>
+            <td th:text="${s.phone() ?: '—'}">—</td>
+            <td class="hide-md muted" th:text="${s.email() ?: '—'}">—</td>
+            <td><span class="badge st-delivered" th:if="${s.active()}">Ativo</span><span class="badge st-pending" th:if="${!s.active()}">Inativo</span></td>
+            <td class="actions">
+              <a class="btn ghost sm" th:href="@{/suppliers/{id}/edit(id=${s.id()})}">Editar</a>
+              <form class="inline-form" method="post" th:action="@{/suppliers/{id}/active(id=${s.id()})}">
+                <input type="hidden" name="active" th:value="${!s.active()}">
+                <button class="btn ghost sm" type="submit" th:text="${s.active()} ? 'Desativar' : 'Reativar'">Desativar</button>
+              </form>
+              <form class="inline-form" method="post" th:action="@{/suppliers/{id}/delete(id=${s.id()})}" data-confirm="Excluir este fornecedor?">
+                <button class="btn ghost sm text-destructive" type="submit">Excluir</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" th:if="${suppliers.isEmpty()}">Nenhum fornecedor cadastrado.</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
