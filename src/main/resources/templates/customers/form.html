@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page((${customerId == null} ? 'Novo cliente' : 'Editar cliente'), 'customers', ~{::section})}">
+<body>
+<section>
+  <div class="form-narrow stack">
+    <div class="alert alert-error" role="alert" th:if="${errors != null and !errors.isEmpty()}">
+      <ul><li th:each="e : ${errors}" th:text="${e}">Erro</li></ul>
+    </div>
+    <form class="stack" method="post" th:action="${customerId == null} ? @{/customers} : @{/customers/{id}(id=${customerId})}">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Dados do cliente</h2></div>
+        <div class="card-body form-grid">
+          <div class="field full"><label for="name">Nome</label>
+            <input class="input" id="name" name="name" required maxlength="150" th:value="${v['name']}"></div>
+          <div class="field"><label for="phone">Telefone (com DDD)</label>
+            <input class="input" id="phone" name="phone" type="tel" maxlength="30" th:value="${v['phone']}">
+            <span class="hint">É o que identifica o cliente nos pedidos.</span></div>
+          <div class="field full"><label for="address">Endereço</label>
+            <input class="input" id="address" name="address" maxlength="255" th:value="${v['address']}"></div>
+          <div class="field full"><label for="notes">Observações</label>
+            <textarea class="textarea" id="notes" name="notes" th:text="${v['notes']}"></textarea></div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="btn outline" th:href="${customerId == null} ? @{/customers} : @{/customers/{id}(id=${customerId})}">Cancelar</a>
+        <button class="btn" type="submit" th:text="${customerId == null} ? 'Cadastrar cliente' : 'Salvar alterações'">Salvar</button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>
