@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Paginação: usa total, firstShown, lastShown, prevHref, nextHref, pageNumber e totalPages do modelo (veja Paging). -->
+<nav class="pager" th:fragment="pager(label)" th:if="${total > 0}" th:attr="aria-label=${label}">
+  <span class="muted small" th:text="'Mostrando ' + ${firstShown} + '–' + ${lastShown} + ' de ' + ${total}">Mostrando 1–20 de 135</span>
+  <div class="pager-nav">
+    <a class="btn outline sm" th:if="${prevHref != null}" th:href="@{${prevHref}}" rel="prev">‹ Anterior</a>
+    <span class="btn outline sm is-disabled" th:if="${prevHref == null}" aria-disabled="true">‹ Anterior</span>
+    <span class="small" th:text="'Página ' + ${pageNumber} + ' de ' + ${totalPages}">Página 1 de 7</span>
+    <a class="btn outline sm" th:if="${nextHref != null}" th:href="@{${nextHref}}" rel="next">Próxima ›</a>
+    <span class="btn outline sm is-disabled" th:if="${nextHref == null}" aria-disabled="true">Próxima ›</span>
+  </div>
+</nav>
+</body>
+</html>
