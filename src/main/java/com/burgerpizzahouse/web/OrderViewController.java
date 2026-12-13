@@ -11,7 +11,12 @@ import com.burgerpizzahouse.dto.OrderDtos.OrderItemRequest;
 import com.burgerpizzahouse.dto.OrderDtos.OrderResponse;
 import com.burgerpizzahouse.dto.OrderDtos.OrderSummaryResponse;
 import com.burgerpizzahouse.security.AppUserDetails;
+import com.burgerpizzahouse.dto.CouponDtos.CouponPreview;
+import com.burgerpizzahouse.dto.CustomerDtos.CustomerResponse;
 import com.burgerpizzahouse.service.BusinessException;
+import com.burgerpizzahouse.service.CheckoutService;
+import com.burgerpizzahouse.service.CouponService;
+import com.burgerpizzahouse.service.CustomerService;
 import com.burgerpizzahouse.service.InsufficientStockException;
 import com.burgerpizzahouse.service.OrderService;
 import com.burgerpizzahouse.service.OrderService.OrderFilter;
@@ -54,11 +59,18 @@ public class OrderViewController {
     private final OrderService orders;
     private final ProductService products;
     private final OrderDraft draft;
+    private final CheckoutService checkout;
+    private final CouponService coupons;
+    private final CustomerService customers;
 
-    public OrderViewController(OrderService orders, ProductService products, OrderDraft draft) {
+    public OrderViewController(OrderService orders, ProductService products, OrderDraft draft,
+                               CheckoutService checkout, CouponService coupons, CustomerService customers) {
         this.orders = orders;
         this.products = products;
         this.draft = draft;
+        this.checkout = checkout;
+        this.coupons = coupons;
+        this.customers = customers;
     }
 
     // ------------------------------------------------------------------ listagem / detalhe
@@ -219,7 +231,11 @@ public class OrderViewController {
         }
         BigDecimal discount = parseMoney(draft.getDiscount());
         BigDecimal fee = draft.getType() == OrderType.DELIVERY ? parseMoney(draft.getDeliveryFee()) : BigDecimal.ZERO;
-        BigDecimal total = subtotal.subtract(discount).add(fee).max(BigDecimal.ZERO);
+        CouponPreview couponPreview = draft.getCouponCode().isBlank() || subtotal.signum() <= 0 ? null
+                : coupons.preview(draft.getCouponCode(), subtotal, discount);
+        BigDecimal couponDiscount = couponPreview != null && couponPreview.valid()
+                ? couponPreview.discount() : BigDecimal.ZERO;
+        BigDecimal total = subtotal.subtract(discount).subtract(couponDiscount).add(fee).max(BigDecimal.ZERO);
 
         List<ProductResponse> tiles = active.stream()
                 .filter(p -> draft.getCategory().isEmpty() || p.category().name().equals(draft.getCategory()))
@@ -230,6 +246,8 @@ public class OrderViewController {
         model.addAttribute("cart", cart);
         model.addAttribute("itemCount", cart.stream().mapToInt(CartLineView::quantity).sum());
         model.addAttribute("subtotal", subtotal);
+        model.addAttribute("couponPreview", couponPreview);
+        model.addAttribute("couponDiscount", couponDiscount);
         model.addAttribute("total", total);
         model.addAttribute("draft", draft);
     }
@@ -245,6 +263,10 @@ public class OrderViewController {
                          @RequestHeader(name = "HX-Request", required = false) String htmx,
                          HttpServletResponse response, Model model, RedirectAttributes redirect) {
         applyForm(params);
+        if (params.containsKey("lookup")) {
+            applyCustomerLookup(redirect);
+            return "redirect:/orders/new";
+        }
 
         int sep = op.indexOf(':');
         String action = sep < 0 ? op : op.substring(0, sep);
@@ -301,14 +323,14 @@ public class OrderViewController {
                     delivery ? draft.getCustomerAddress() : null, draft.getType(), draft.getPaymentMethod(), items,
                     parseMoneyStrict(draft.getDiscount()),
                     delivery ? parseMoneyStrict(draft.getDeliveryFee()) : BigDecimal.ZERO,
-                    draft.getNote());
+                    draft.getNote(), draft.getCouponCode().isBlank() ? null : draft.getCouponCode());
         } catch (NumberFormatException e) {
             redirect.addFlashAttribute("error", "Desconto e taxa de entrega precisam ser números válidos.");
             return "redirect:/orders/new";
         }
 
         try {
-            OrderResponse created = orders.create(me.getId(), request);
+            OrderResponse created = checkout.create(me.getId(), request);
             draft.clear();
             redirect.addFlashAttribute("success", "Pedido #" + created.number() + " criado com sucesso.");
             return "redirect:/orders/" + created.id();
@@ -322,6 +344,27 @@ public class OrderViewController {
 
     // ----------------------------------------------------------------------------- helpers
 
+    /** Preenche nome e endereço (só o que estiver vazio) a partir do cliente cadastrado com o telefone digitado. */
+    private void applyCustomerLookup(RedirectAttributes redirect) {
+        if (draft.getCustomerPhone().isBlank()) {
+            redirect.addFlashAttribute("error", "Digite o telefone para buscar o cliente.");
+            return;
+        }
+        var found = customers.findByPhone(draft.getCustomerPhone());
+        if (found.isEmpty()) {
+            redirect.addFlashAttribute("success", "Cliente novo: será cadastrado ao finalizar o pedido.");
+            return;
+        }
+        CustomerResponse customer = found.get();
+        if (draft.getCustomerName().isBlank()) {
+            draft.setCustomerName(customer.name());
+        }
+        if (draft.getCustomerAddress().isBlank() && customer.address() != null) {
+            draft.setCustomerAddress(customer.address());
+        }
+        redirect.addFlashAttribute("success", "Cliente encontrado: " + customer.name() + ".");
+    }
+
     /** Copia para o rascunho tudo o que o formulário enviou (campos do cliente e observações por item). */
     private void applyForm(Map<String, String> params) {
         copy(params, "customerName", draft::setCustomerName);
@@ -330,6 +373,7 @@ public class OrderViewController {
         copy(params, "discount", draft::setDiscount);
         copy(params, "deliveryFee", draft::setDeliveryFee);
         copy(params, "note", draft::setNote);
+        copy(params, "couponCode", draft::setCouponCode);
         if (params.containsKey("type")) {
             try {
                 draft.setType(OrderType.valueOf(params.get("type")));

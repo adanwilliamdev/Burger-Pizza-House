@@ -58,7 +58,8 @@ public final class Mappers {
                 o.getTotal(), o.getDiscount(), o.getDeliveryFee(), o.subtotal(), o.getNote(),
                 o.getCreatedAt(), o.getUpdatedAt(), items, o.allowedNextStatuses(),
                 o.isPaid(), o.getPaidAt(), o.getAmountReceived(), o.change(),
-                o.getCancelReason(), o.getStockReturned());
+                o.getCancelReason(), o.getStockReturned(),
+                o.getCustomer() == null ? null : o.getCustomer().getId(), o.getCouponCode());
     }
 
     /** Versão enxuta para listagens: não toca em itens nem no usuário (nada de carga extra). */

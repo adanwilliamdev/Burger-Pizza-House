@@ -377,6 +377,22 @@ th.actions { text-align: right; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
+/* ----------------------------------------------------- novos módulos (menu, relatórios, cozinha) */
+.nav-title { margin: 14px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+             color: var(--sidebar-muted); opacity: .7; }
+.meter { height: 8px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+.meter-fill { display: block; height: 100%; width: 0; border-radius: 999px;
+              background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.kds-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.kds-col { display: flex; flex-direction: column; gap: 12px; }
+.kds-title { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-fg); }
+.ticket { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md);
+          padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ticket.late { border-color: var(--destructive); box-shadow: 0 0 0 2px color-mix(in srgb, var(--destructive) 18%, transparent); }
+.late-flag { color: var(--destructive); font-weight: 700; }
+.ticket-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 1023px) { .kds-grid { grid-template-columns: 1fr; } }
+
 /* --------------------------------------------------------------- utilitários
    Substituem os style="..." inline dos templates (a CSP não permite estilos inline). Ficam por último para
    vencer a especificidade igual dos componentes acima. */

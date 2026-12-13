@@ -11,6 +11,23 @@
     if (!isNaN(pct)) { bar.style.height = Math.max(0, Math.min(100, pct)) + '%'; }
   });
 
+  // Barras de participação (relatórios): largura vem em data-width (%).
+  document.querySelectorAll('.meter-fill[data-width]').forEach(function (el) {
+    var pct = parseFloat(el.getAttribute('data-width'));
+    if (!isNaN(pct)) { el.style.width = Math.max(0, Math.min(100, pct)) + '%'; }
+  });
+
+  // Novo pedido: ao digitar o telefone com o nome ainda vazio, busca o cliente cadastrado (mesmo botão "Buscar").
+  var phoneInput = document.getElementById('customerPhone');
+  var lookupButton = document.getElementById('customer-lookup');
+  var nameInput = document.getElementById('customerName');
+  if (phoneInput && lookupButton && nameInput) {
+    phoneInput.addEventListener('change', function () {
+      var digits = phoneInput.value.replace(/\D/g, '');
+      if (digits.length >= 8 && nameInput.value.trim() === '') { lookupButton.click(); }
+    });
+  }
+
   // Confirmação antes de enviar formulários com data-confirm="mensagem".
   document.addEventListener('submit', function (event) {
     var message = event.target && event.target.getAttribute && event.target.getAttribute('data-confirm');

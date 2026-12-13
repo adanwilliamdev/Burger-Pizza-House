@@ -65,6 +65,9 @@
 <div id="cart-summary" class="cart-summary stack-sm gap-4" th:fragment="cartSummary(oob)"
      th:attr="hx-swap-oob=${oob ? 'true' : null}">
   <div class="summary-row"><span>Subtotal</span><span th:text="${@fmt.money(subtotal)}">R$ 0,00</span></div>
+  <div class="summary-row" th:if="${couponDiscount != null and couponDiscount.signum() > 0}"><span>Cupom</span><span th:text="'-' + ${@fmt.money(couponDiscount)}">-R$ 0,00</span></div>
+  <p class="small" th:if="${couponPreview != null and !couponPreview.message().isEmpty()}"
+     th:classappend="${couponPreview.valid()} ? 'text-primary' : 'text-destructive'" th:text="${couponPreview.message()}"></p>
   <div class="summary-total"><span>Total</span><span th:text="${@fmt.money(total)}">R$ 0,00</span></div>
   <div class="cart-actions">
     <button type="submit" name="op" value="refresh" class="btn outline">Atualizar total</button>

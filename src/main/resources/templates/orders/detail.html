@@ -32,7 +32,8 @@
       <div class="card">
         <div class="card-header"><h2 class="card-title">Cliente</h2></div>
         <div class="card-body form-grid">
-          <p><span class="muted">Nome: </span><span th:text="${order.customerName() ?: '—'}">—</span></p>
+          <p><span class="muted">Nome: </span><span th:text="${order.customerName() ?: '—'}">—</span>
+             <a class="link small" th:if="${order.customerId() != null}" th:href="@{/customers/{id}(id=${order.customerId()})}">ver cadastro</a></p>
           <p><span class="muted">Telefone: </span><span th:text="${order.customerPhone() ?: '—'}">—</span></p>
           <p class="full"><span class="muted">Endereço: </span><span th:text="${order.customerAddress() ?: '—'}">—</span></p>
           <p class="full" th:if="${order.note() != null}"><span class="muted">Observações: </span><span th:text="${order.note()}"></span></p>
@@ -56,7 +57,7 @@
           <div class="summary-row"><span>Criado em</span><span class="text-fg" th:text="${@fmt.dateTime(order.createdAt())}">—</span></div>
           <hr class="sep">
           <div class="summary-row"><span>Subtotal</span><span th:text="${@fmt.money(order.subtotal())}">R$ 0,00</span></div>
-          <div class="summary-row" th:if="${order.discount().signum() > 0}"><span>Desconto</span><span th:text="'-' + ${@fmt.money(order.discount())}">-R$ 0,00</span></div>
+          <div class="summary-row" th:if="${order.discount().signum() > 0}"><span th:text="${order.couponCode() != null} ? 'Desconto (cupom ' + ${order.couponCode()} + ')' : 'Desconto'">Desconto</span><span th:text="'-' + ${@fmt.money(order.discount())}">-R$ 0,00</span></div>
           <div class="summary-row" th:if="${order.deliveryFee().signum() > 0}"><span>Taxa de entrega</span><span th:text="${@fmt.money(order.deliveryFee())}">R$ 0,00</span></div>
           <div class="summary-total"><span>Total</span><span th:text="${@fmt.money(order.total())}">R$ 0,00</span></div>
         </div>

@@ -20,9 +20,19 @@
     <nav class="nav">
       <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'"><span class="ico" aria-hidden="true">📊</span>Dashboard</a>
       <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'active'"><span class="ico" aria-hidden="true">🧾</span>Pedidos</a>
+      <a th:href="@{/kitchen}" th:classappend="${active == 'kitchen'} ? 'active'"><span class="ico" aria-hidden="true">👨‍🍳</span>Cozinha</a>
+      <a th:href="@{/customers}" th:classappend="${active == 'customers'} ? 'active'"><span class="ico" aria-hidden="true">🙋</span>Clientes</a>
       <a th:href="@{/cash}" th:classappend="${active == 'cash'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">💵</span>Caixa</a>
+      <p class="nav-title">Cardápio e estoque</p>
       <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active'"><span class="ico" aria-hidden="true">🍕</span>Produtos</a>
       <a th:href="@{/ingredients}" th:classappend="${active == 'ingredients'} ? 'active'"><span class="ico" aria-hidden="true">🥬</span>Ingredientes</a>
+      <a th:href="@{/purchases}" th:classappend="${active == 'purchases'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">🛒</span>Compras</a>
+      <a th:href="@{/suppliers}" th:classappend="${active == 'suppliers'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">🚚</span>Fornecedores</a>
+      <a th:href="@{/coupons}" th:classappend="${active == 'coupons'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">🏷️</span>Cupons</a>
+      <p class="nav-title" sec:authorize="hasAnyRole('ADMIN','MANAGER')">Gestão</p>
+      <a th:href="@{/finance}" th:classappend="${active == 'finance'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">💰</span>Financeiro</a>
+      <a th:href="@{/expenses}" th:classappend="${active == 'expenses'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">📋</span>Contas a pagar</a>
+      <a th:href="@{/reports}" th:classappend="${active == 'reports'} ? 'active'" sec:authorize="hasAnyRole('ADMIN','MANAGER')"><span class="ico" aria-hidden="true">📈</span>Relatórios</a>
       <a th:href="@{/users}" th:classappend="${active == 'users'} ? 'active'" sec:authorize="hasRole('ADMIN')"><span class="ico" aria-hidden="true">👥</span>Usuários</a>
     </nav>
     <div class="sidebar-foot">
@@ -60,8 +70,8 @@
     <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'"><span class="ico" aria-hidden="true">📊</span>Painel</a>
     <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'active'"><span class="ico" aria-hidden="true">🧾</span>Pedidos</a>
     <a th:href="@{/orders/new}"><span class="ico" aria-hidden="true">➕</span>Novo</a>
-    <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active'"><span class="ico" aria-hidden="true">🍕</span>Produtos</a>
-    <a th:href="@{/ingredients}" th:classappend="${active == 'ingredients'} ? 'active'"><span class="ico" aria-hidden="true">📦</span>Estoque</a>
+    <a th:href="@{/kitchen}" th:classappend="${active == 'kitchen'} ? 'active'"><span class="ico" aria-hidden="true">👨‍🍳</span>Cozinha</a>
+    <a th:href="@{/customers}" th:classappend="${active == 'customers'} ? 'active'"><span class="ico" aria-hidden="true">🙋</span>Clientes</a>
   </nav>
 </div>
 </body>

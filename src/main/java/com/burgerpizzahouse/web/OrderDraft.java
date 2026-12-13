@@ -68,6 +68,7 @@ public class OrderDraft implements Serializable {
     private String discount = "0";
     private String deliveryFee = "0";
     private String note = "";
+    private String couponCode = "";
 
     public Map<Long, Line> getLines() {
         return lines;
@@ -110,6 +111,15 @@ public class OrderDraft implements Serializable {
         discount = "0";
         deliveryFee = "0";
         note = "";
+        couponCode = "";
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode == null ? "" : couponCode.strip();
     }
 
     public String getCategory() {

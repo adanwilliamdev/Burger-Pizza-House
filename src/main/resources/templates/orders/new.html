@@ -18,7 +18,11 @@
           <div class="field"><label for="customerName">Cliente</label>
             <input class="input" id="customerName" name="customerName" th:value="${draft.customerName}"></div>
           <div class="field"><label for="customerPhone">Telefone</label>
-            <input class="input" id="customerPhone" name="customerPhone" th:value="${draft.customerPhone}"></div>
+            <div class="row gap-8">
+              <input class="input" id="customerPhone" name="customerPhone" type="tel" th:value="${draft.customerPhone}">
+              <button class="btn outline" type="submit" name="lookup" value="1" id="customer-lookup">Buscar</button>
+            </div>
+            <span class="hint">Clientes já cadastrados preenchem nome e endereço sozinhos.</span></div>
           <div class="field"><label for="type">Tipo de pedido</label>
             <select class="select" id="type" name="type" data-recalc>
               <option th:each="t : ${orderTypes}" th:value="${t.name()}" th:text="${t.label}" th:selected="${draft.type == t}">Entrega</option>
@@ -36,6 +40,9 @@
             <div class="field"><label for="deliveryFee">Taxa de entrega (R$)</label>
               <input class="input" id="deliveryFee" name="deliveryFee" data-recalc type="number" min="0" step="0.01" th:value="${draft.deliveryFee}"></div>
           </div>
+          <div class="field"><label for="couponCode">Cupom de desconto</label>
+            <input class="input" id="couponCode" name="couponCode" data-recalc maxlength="40" th:value="${draft.couponCode}">
+            <span class="hint">O desconto é conferido e aplicado ao finalizar o pedido.</span></div>
           <div class="field"><label for="note">Observações do pedido</label>
             <textarea class="textarea" id="note" name="note" th:text="${draft.note}"></textarea></div>
         </div>
