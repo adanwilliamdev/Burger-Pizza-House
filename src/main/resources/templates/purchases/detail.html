@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Compra', 'purchases', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions"><a class="btn outline" th:href="@{/purchases}">‹ Compras</a></div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title" th:text="'Compra #' + ${purchase.id()}">Compra</h2></div>
+    <div class="card-body stack-sm">
+      <p><span class="muted">Data: </span><span th:text="${#temporals.format(purchase.purchasedOn(), 'dd/MM/yyyy')}">—</span></p>
+      <p><span class="muted">Fornecedor: </span><span th:text="${purchase.supplierName() ?: '—'}">—</span></p>
+      <p><span class="muted">Nota fiscal: </span><span th:text="${purchase.invoiceNumber() ?: '—'}">—</span></p>
+      <p><span class="muted">Registrada por: </span><span th:text="${purchase.userName()}">—</span>
+         <span class="muted" th:text="' em ' + ${@fmt.dateTime(purchase.createdAt())}"></span></p>
+      <p th:if="${purchase.note() != null}"><span class="muted">Observações: </span><span th:text="${purchase.note()}">—</span></p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Itens</h2></div>
+    <div class="card-body flush table-wrap">
+      <table>
+        <thead><tr><th>Ingrediente</th><th>Quantidade</th><th>Custo/unidade</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr th:each="i : ${purchase.items()}">
+            <td class="fw-500" th:text="${i.ingredientName()}">Farinha</td>
+            <td th:text="${@fmt.qty(i.quantity())} + ' ' + ${i.unit()}">1 kg</td>
+            <td th:text="${@fmt.money(i.unitCost())}">R$ 0,00</td>
+            <td class="nowrap" th:text="${@fmt.money(i.totalCost())}">R$ 0,00</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="card-body"><div class="summary-total"><span>Total</span><span th:text="${@fmt.money(purchase.total())}">R$ 0,00</span></div></div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
