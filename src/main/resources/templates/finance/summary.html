@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Financeiro', 'finance', ~{::section})}">
+<body>
+<section class="stack">
+  <div class="page-actions">
+    <a class="btn outline sm" th:href="@{/finance(month=${prevMonth})}">‹ Mês anterior</a>
+    <form class="row" method="get" th:action="@{/finance}">
+      <input class="input w-170" type="month" name="month" th:value="${monthValue}" aria-label="Mês">
+      <button class="btn outline" type="submit">Ver</button>
+    </form>
+    <a class="btn outline sm" th:href="@{/finance(month=${nextMonth})}">Próximo mês ›</a>
+    <a class="btn" th:href="@{/expenses}">Contas a pagar</a>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card stat"><div class="ico">$</div>
+      <div><p class="label">Receita do mês</p><p class="value" th:text="${@fmt.money(s.revenue())}">R$ 0,00</p></div></div>
+    <div class="card stat"><div class="ico">🧮</div>
+      <div><p class="label">Lucro bruto</p><p class="value" th:text="${@fmt.money(s.grossProfit())}">R$ 0,00</p>
+        <p class="small muted" th:text="'Margem de ' + ${s.grossMarginPercent()} + '%'">Margem</p></div></div>
+    <div class="card stat"><div class="ico">📈</div>
+      <div><p class="label">Resultado operacional</p><p class="value" th:text="${@fmt.money(s.operatingProfit())}">R$ 0,00</p>
+        <p class="small muted" th:text="'Margem de ' + ${s.operatingMarginPercent()} + '%'">Margem</p></div></div>
+    <div class="card stat" th:classappend="${s.overdueCount() > 0} ? 'warn'"><div class="ico">⚠</div>
+      <div><p class="label">Contas vencidas</p><p class="value" th:text="${@fmt.money(s.overdueTotal())}">R$ 0,00</p>
+        <p class="small muted" th:text="${s.overdueCount()} + ' conta(s)'">0</p></div></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Resultado gerencial</h2></div>
+      <div class="card-body stack-sm">
+        <div class="summary-row"><span>Receita (pedidos não cancelados)</span><span th:text="${@fmt.money(s.revenue())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>(−) Custo das mercadorias vendidas</span><span th:text="${@fmt.money(s.costOfGoodsSold())}">R$ 0,00</span></div>
+        <div class="summary-total"><span>Lucro bruto</span><span th:text="${@fmt.money(s.grossProfit())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>(−) Despesas operacionais pagas</span><span th:text="${@fmt.money(s.operatingExpenses())}">R$ 0,00</span></div>
+        <div class="summary-total"><span>Resultado operacional</span><span th:text="${@fmt.money(s.operatingProfit())}">R$ 0,00</span></div>
+        <p class="small muted">O custo das mercadorias vem do custo cadastrado em cada produto. As compras de insumos não entram nas despesas porque esse custo já está no item acima.</p>
+        <p class="small muted" th:if="${!hasRevenue}">Sem vendas neste mês.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Fluxo de caixa</h2></div>
+      <div class="card-body stack-sm">
+        <div class="summary-row"><span>(+) Recebido de pedidos</span><span th:text="${@fmt.money(s.cashIn())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>(−) Despesas pagas (inclui compras)</span><span th:text="${@fmt.money(s.cashOut())}">R$ 0,00</span></div>
+        <div class="summary-total"><span>Saldo do mês</span><span th:text="${@fmt.money(s.cashBalance())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>Ainda a pagar (todas as datas)</span><span th:text="${@fmt.money(s.openTotal())} + ' · ' + ${s.openCount()} + ' conta(s)'">R$ 0,00</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Despesas pagas por categoria</h2></div>
+    <div class="card-body stack-sm">
+      <p class="muted" th:if="${s.expensesByCategory().isEmpty()}">Nenhuma despesa paga neste mês.</p>
+      <div class="row-between" th:each="c : ${s.expensesByCategory()}">
+        <span class="fw-500" th:text="${c.category().label}">Aluguel</span>
+        <span th:text="${@fmt.money(c.amount())}">R$ 0,00</span>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
