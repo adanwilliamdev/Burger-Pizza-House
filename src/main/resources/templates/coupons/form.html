@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page((${couponId == null} ? 'Novo cupom' : 'Editar cupom'), 'coupons', ~{::section})}">
+<body>
+<section>
+  <div class="form-narrow stack">
+    <div class="alert alert-error" role="alert" th:if="${errors != null and !errors.isEmpty()}">
+      <ul><li th:each="e : ${errors}" th:text="${e}">Erro</li></ul>
+    </div>
+    <form class="stack" method="post" th:action="${couponId == null} ? @{/coupons} : @{/coupons/{id}(id=${couponId})}">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Dados do cupom</h2></div>
+        <div class="card-body form-grid">
+          <div class="field"><label for="code">Código</label>
+            <input class="input" id="code" name="code" required maxlength="40" th:value="${v['code']}">
+            <span class="hint">Letras, números, hífen ou sublinhado. Não diferencia maiúsculas.</span></div>
+          <div class="field"><label for="description">Descrição</label>
+            <input class="input" id="description" name="description" maxlength="200" th:value="${v['description']}"></div>
+          <div class="field"><label for="discountType">Tipo de desconto</label>
+            <select class="select" id="discountType" name="discountType">
+              <option th:each="t : ${discountTypes}" th:value="${t.name()}" th:text="${t.label}"
+                      th:selected="${v['discountType'] == t.name()}">Percentual</option>
+            </select></div>
+          <div class="field"><label for="discountValue">Valor do desconto</label>
+            <input class="input" id="discountValue" name="discountValue" type="number" min="0.01" step="0.01" required th:value="${v['discountValue']}"></div>
+          <div class="field"><label for="minOrder">Pedido mínimo (R$)</label>
+            <input class="input" id="minOrder" name="minOrder" type="number" min="0" step="0.01" th:value="${v['minOrder']}"></div>
+          <div class="field"><label for="maxUses">Limite de usos</label>
+            <input class="input" id="maxUses" name="maxUses" type="number" min="1" step="1" th:value="${v['maxUses']}">
+            <span class="hint">Vazio = sem limite.</span></div>
+          <div class="field"><label for="validUntil">Válido até</label>
+            <input class="input" id="validUntil" name="validUntil" type="date" th:value="${v['validUntil']}">
+            <span class="hint">Vazio = sem prazo.</span></div>
+          <label class="check"><input type="checkbox" name="active" value="true"
+                 th:checked="${v['active'] == 'true' or v['active'] == 'on'}"> Cupom ativo</label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="btn outline" th:href="@{/coupons}">Cancelar</a>
+        <button class="btn" type="submit" th:text="${couponId == null} ? 'Criar cupom' : 'Salvar alterações'">Salvar</button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>
