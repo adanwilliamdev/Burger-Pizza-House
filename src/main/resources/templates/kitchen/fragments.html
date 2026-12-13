@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Quadro da cozinha. O htmx busca este mesmo fragmento a cada 15 s e troca o quadro inteiro. -->
+<div id="kitchen-board" class="stack" th:fragment="board"
+     th:attr="hx-get=@{/kitchen/board},hx-trigger='every 15s',hx-swap='outerHTML'">
+  <p class="empty card" th:if="${board.isEmpty()}">Nenhum pedido em andamento. 🎉</p>
+  <div class="kds-grid" th:if="${!board.isEmpty()}">
+    <div class="kds-col" th:each="col : ${ {'Novos', 'Em preparo', 'Prontos'} }" th:with="idx=${colStat.index}">
+      <h2 class="kds-title" th:text="${col}">Coluna</h2>
+      <th:block th:with="tickets=${idx == 0 ? board.incoming() : (idx == 1 ? board.preparing() : board.ready())}">
+        <p class="muted small" th:if="${tickets.isEmpty()}">—</p>
+        <div class="ticket" th:each="t : ${tickets}" th:classappend="${t.late()} ? 'late'">
+          <div class="row-between">
+            <a class="fw-500 link" th:href="@{/orders/{id}(id=${t.id()})}" th:text="'#' + ${t.number()}">#1</a>
+            <span class="badge" th:classappend="${t.status().cssClass}" th:text="${t.status().label}">Pendente</span>
+          </div>
+          <p class="small muted" th:text="${t.type().label + ' · ' + t.waitingMinutes() + ' min'}">Entrega · 5 min</p>
+          <p class="small" th:if="${t.customerName() != null}" th:text="${t.customerName()}">Cliente</p>
+          <p class="small late-flag" th:if="${t.late()}">⏰ Atrasado</p>
+          <ul class="ticket-items">
+            <li th:each="i : ${t.items()}">
+              <strong th:text="${i.quantity()} + '× ' + ${i.name()}">1× Pizza</strong>
+              <span class="small" th:if="${!i.halfFlavors().isEmpty()}" th:text="'+ ' + ${#strings.listJoin(i.halfFlavors(), ' / ')}"></span>
+              <em class="small" th:if="${i.notes() != null}" th:text="${i.notes()}"></em>
+            </li>
+          </ul>
+          <p class="small" th:if="${t.note() != null}" th:text="'Obs.: ' + ${t.note()}"></p>
+          <form method="post" th:action="@{/kitchen/{id}/advance(id=${t.id()})}" th:if="${t.next() != null}">
+            <input type="hidden" name="status" th:value="${t.next().name()}">
+            <button class="btn w-full" type="submit" th:text="'→ ' + ${t.next().label}">Avançar</button>
+          </form>
+        </div>
+      </th:block>
+    </div>
+  </div>
+</div>
+</body>
+</html>
