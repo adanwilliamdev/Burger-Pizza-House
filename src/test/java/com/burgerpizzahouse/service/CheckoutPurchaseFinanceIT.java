@@ -102,7 +102,7 @@ class CheckoutPurchaseFinanceIT {
         OrderResponse first = checkout.create(adminId(), order(item.productId(), phone, code.toLowerCase()));
         assertMoney("90", first.total());
         assertMoney("10", first.discount());
-        assertEquals(code, first.couponCode());
+        assertEquals(code.toUpperCase(), first.couponCode()); // o código é gravado em maiúsculas
         assertNotNull(first.customerId());
 
         OrderResponse second = checkout.create(adminId(), order(item.productId(), "(" + phone.substring(0, 2) + ") "
