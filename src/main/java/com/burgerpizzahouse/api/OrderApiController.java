@@ -1,5 +1,7 @@
 package com.burgerpizzahouse.api;
 
+import com.burgerpizzahouse.service.BusinessException;
+import com.burgerpizzahouse.dto.OrderDtos.RefundResponse;
 import com.burgerpizzahouse.domain.OrderStatus;
 import com.burgerpizzahouse.domain.OrderType;
 import com.burgerpizzahouse.dto.OrderDtos.CashClosingResponse;
@@ -87,7 +89,14 @@ public class OrderApiController {
     @PostMapping("/{id}/status")
     public OrderResponse updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest request,
                                       @AuthenticationPrincipal AppUserDetails user) {
-        return orders.updateStatus(id, request.status(), user.getId(), request.cancelReason(), request.returnToStock());
+        return orders.updateStatus(id, request.status(), user.getId(), request.cancelReason(), request.returnToStock(),
+                request.refundMethod());
+    }
+
+    /** Estorno do pedido (404 se não houve). */
+    @GetMapping("/{id}/refund")
+    public RefundResponse refund(@PathVariable Long id) {
+        return orders.findRefund(id).orElseThrow(() -> BusinessException.notFound("Este pedido não tem estorno."));
     }
 
     /** Registra o pagamento (em dinheiro, o valor recebido é opcional e gera o troco). Corpo opcional. */
