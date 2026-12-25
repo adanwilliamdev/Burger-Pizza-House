@@ -1,5 +1,12 @@
 package com.burgerpizzahouse.web;
 
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
+import java.util.stream.IntStream;
+import jakarta.servlet.http.HttpServletRequest;
+import com.burgerpizzahouse.service.ApprovalPolicy;
+import com.burgerpizzahouse.dto.OrderDtos.ApprovalRequest;
+import com.burgerpizzahouse.domain.Role;
 import com.burgerpizzahouse.domain.Category;
 import com.burgerpizzahouse.domain.OrderStatus;
 import com.burgerpizzahouse.domain.OrderType;
@@ -45,10 +52,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Controller
 public class OrderViewController {
 
-    /** Linha do carrinho já com os dados do produto, pronta para exibir. */
-    public record CartLineView(Long productId, String name, BigDecimal unitPrice, int quantity,
-                               BigDecimal lineTotal, String notes, boolean pizza, Long halfWithId,
-                               String halfWithName) {
+    /** Linha do carrinho já com os dados do produto, pronta para exibir. {@code slots}: seletores de sabor. */
+    public record CartLineView(int lineId, Long productId, String name, BigDecimal unitPrice, int quantity,
+                               BigDecimal lineTotal, String notes, boolean pizza, List<Long> flavorIds,
+                               List<String> flavorNames, List<Integer> slots) {
     }
 
     private static final int PAGE_SIZE = 20;
@@ -62,15 +69,18 @@ public class OrderViewController {
     private final CheckoutService checkout;
     private final CouponService coupons;
     private final CustomerService customers;
+    private final ApprovalPolicy approvals;
 
     public OrderViewController(OrderService orders, ProductService products, OrderDraft draft,
-                               CheckoutService checkout, CouponService coupons, CustomerService customers) {
+                               CheckoutService checkout, CouponService coupons, CustomerService customers,
+                               ApprovalPolicy approvals) {
         this.orders = orders;
         this.products = products;
         this.draft = draft;
         this.checkout = checkout;
         this.coupons = coupons;
         this.customers = customers;
+        this.approvals = approvals;
     }
 
     // ------------------------------------------------------------------ listagem / detalhe
@@ -151,6 +161,9 @@ public class OrderViewController {
             return "redirect:/orders";
         }
         model.addAttribute("refund", orders.findRefund(id).orElse(null));
+        OrderResponse order = (OrderResponse) model.getAttribute("order");
+        model.addAttribute("cancelNeedsApproval",
+                approvals.cancelNeedsApproval(currentRole(), order.status(), order.paid()));
         return "orders/detail";
     }
 
@@ -159,10 +172,14 @@ public class OrderViewController {
                                @RequestParam(required = false) String cancelReason,
                                @RequestParam(required = false) String returnToStock,
                                @RequestParam(required = false) PaymentMethod refundMethod,
-                               @AuthenticationPrincipal AppUserDetails me, RedirectAttributes redirect) {
+                               @RequestParam(required = false) String approverEmail,
+                               @RequestParam(required = false) String approverPassword,
+                               @AuthenticationPrincipal AppUserDetails me, HttpServletRequest http,
+                               RedirectAttributes redirect) {
         try {
             Boolean giveBack = returnToStock == null || returnToStock.isBlank() ? null : Boolean.valueOf(returnToStock);
-            orders.updateStatus(id, status, me.getId(), cancelReason, giveBack, refundMethod);
+            orders.updateStatus(id, status, me.getId(), cancelReason, giveBack, refundMethod,
+                    new ApprovalRequest(approverEmail, approverPassword), http.getRemoteAddr());
             redirect.addFlashAttribute("success", "Status atualizado para \"" + status.getLabel() + "\".");
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -212,24 +229,31 @@ public class OrderViewController {
         active.forEach(p -> byId.put(p.id(), p));
 
         // Itens cujo produto sumiu/foi desativado saem do carrinho.
-        draft.getLines().keySet().removeIf(id -> !byId.containsKey(id));
+        draft.getLines().removeIf(line -> !byId.containsKey(line.getProductId()));
 
         List<CartLineView> cart = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
-        for (OrderDraft.Line line : draft.getLines().values()) {
+        for (OrderDraft.Line line : draft.getLines()) {
             ProductResponse p = byId.get(line.getProductId());
             boolean pizza = p.category() == Category.PIZZA;
-            ProductResponse other = line.getHalfWith() == null ? null : byId.get(line.getHalfWith());
-            if (!pizza || other == null || other.category() != Category.PIZZA || other.id().equals(p.id())) {
-                line.setHalfWith(null); // sabor sumiu/desativado ou deixou de ser válido
-                other = null;
+            // sabor que sumiu, foi desativado ou não é pizza sai da linha
+            line.setOtherFlavors(line.getOtherFlavors().stream()
+                    .filter(id -> pizza && byId.containsKey(id) && byId.get(id).category() == Category.PIZZA)
+                    .toList());
+            List<ProductResponse> others = line.getOtherFlavors().stream().map(byId::get).toList();
+            // vários sabores: preço do mais caro
+            BigDecimal unitPrice = p.price();
+            for (ProductResponse other : others) {
+                unitPrice = unitPrice.max(other.price());
             }
-            // meio a meio: preço do sabor mais caro
-            BigDecimal unitPrice = other == null ? p.price() : p.price().max(other.price());
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(line.getQuantity()));
             subtotal = subtotal.add(lineTotal);
-            cart.add(new CartLineView(p.id(), p.name(), unitPrice, line.getQuantity(), lineTotal, line.getNotes(),
-                    pizza, other == null ? null : other.id(), other == null ? null : other.name()));
+            // um seletor a mais que os sabores já escolhidos, até o limite
+            List<Integer> slots = pizza ? IntStream.range(0,
+                    Math.min(others.size() + 1, OrderDraft.MAX_OTHER_FLAVORS)).boxed().toList() : List.of();
+            cart.add(new CartLineView(line.getId(), p.id(), p.name(), unitPrice, line.getQuantity(), lineTotal,
+                    line.getNotes(), pizza, others.stream().map(ProductResponse::id).toList(),
+                    others.stream().map(ProductResponse::name).toList(), slots));
         }
         BigDecimal discount = parseMoney(draft.getDiscount());
         BigDecimal fee = draft.getType() == OrderType.DELIVERY ? parseMoney(draft.getDeliveryFee()) : BigDecimal.ZERO;
@@ -251,6 +275,9 @@ public class OrderViewController {
         model.addAttribute("couponPreview", couponPreview);
         model.addAttribute("couponDiscount", couponDiscount);
         model.addAttribute("total", total);
+        Role role = currentRole();
+        model.addAttribute("needsApproval", !approvals.discountAllowed(role, discount, subtotal));
+        model.addAttribute("discountLimit", approvals.maxDiscountPercent(role));
         model.addAttribute("draft", draft);
     }
 
@@ -277,9 +304,10 @@ public class OrderViewController {
         try {
             switch (action) {
                 case "add" -> draft.add(Long.parseLong(arg));
-                case "inc" -> draft.changeQuantity(Long.parseLong(arg), 1);
-                case "dec" -> draft.changeQuantity(Long.parseLong(arg), -1);
-                case "remove" -> draft.remove(Long.parseLong(arg));
+                case "inc" -> draft.changeQuantity(Integer.parseInt(arg), 1);
+                case "dec" -> draft.changeQuantity(Integer.parseInt(arg), -1);
+                case "split" -> draft.split(Integer.parseInt(arg));
+                case "remove" -> draft.remove(Integer.parseInt(arg));
                 case "category" -> draft.setCategory(isCategory(arg) ? arg : "");
                 default -> { /* refresh: só mantém o que foi digitado */ }
             }
@@ -302,7 +330,7 @@ public class OrderViewController {
 
     @PostMapping("/orders/new/submit")
     public String submit(@RequestParam Map<String, String> params, @AuthenticationPrincipal AppUserDetails me,
-                         RedirectAttributes redirect) {
+                         HttpServletRequest http, RedirectAttributes redirect) {
         applyForm(params);
 
         if (draft.getLines().isEmpty()) {
@@ -313,11 +341,10 @@ public class OrderViewController {
         boolean delivery = draft.getType() == OrderType.DELIVERY;
         Map<Long, String> names = new LinkedHashMap<>();
         products.list(null, true, null).forEach(p -> names.put(p.id(), p.name()));
-        List<OrderItemRequest> items = draft.getLines().values().stream()
+        List<OrderItemRequest> items = draft.getLines().stream()
                 .map(l -> new OrderItemRequest(l.getProductId(), l.getQuantity(),
                         l.getNotes().isBlank() ? null : l.getNotes(),
-                        l.getHalfWith() != null && names.containsKey(l.getHalfWith())
-                                ? List.of(names.get(l.getHalfWith())) : List.of()))
+                        l.getOtherFlavors().stream().filter(names::containsKey).map(names::get).toList()))
                 .toList();
         OrderCreateRequest request;
         try {
@@ -325,14 +352,16 @@ public class OrderViewController {
                     delivery ? draft.getCustomerAddress() : null, draft.getType(), draft.getPaymentMethod(), items,
                     parseMoneyStrict(draft.getDiscount()),
                     delivery ? parseMoneyStrict(draft.getDeliveryFee()) : BigDecimal.ZERO,
-                    draft.getNote(), draft.getCouponCode().isBlank() ? null : draft.getCouponCode());
+                    draft.getNote(), draft.getCouponCode().isBlank() ? null : draft.getCouponCode(),
+                    // lido direto do formulário: a senha do gerente nunca vai para o rascunho na sessão
+                    new ApprovalRequest(params.get("approverEmail"), params.get("approverPassword")));
         } catch (NumberFormatException e) {
             redirect.addFlashAttribute("error", "Desconto e taxa de entrega precisam ser números válidos.");
             return "redirect:/orders/new";
         }
 
         try {
-            OrderResponse created = checkout.create(me.getId(), request);
+            OrderResponse created = checkout.create(me.getId(), request, http.getRemoteAddr());
             draft.clear();
             redirect.addFlashAttribute("success", "Pedido #" + created.number() + " criado com sucesso.");
             return "redirect:/orders/" + created.id();
@@ -390,18 +419,20 @@ public class OrderViewController {
                 // mantém o valor anterior
             }
         }
-        for (OrderDraft.Line line : draft.getLines().values()) {
-            String notes = params.get("notes_" + line.getProductId());
+        for (OrderDraft.Line line : draft.getLines()) {
+            String notes = params.get("notes_" + line.getId());
             if (notes != null) {
                 line.setNotes(notes);
             }
-            String half = params.get("half_" + line.getProductId());
-            if (half != null) {
-                try {
-                    line.setHalfWith(half.isBlank() ? null : Long.valueOf(half.strip()));
-                } catch (NumberFormatException ignored) {
-                    line.setHalfWith(null);
+            if (params.containsKey("half_" + line.getId() + "_0")) {
+                List<Long> flavors = new ArrayList<>();
+                for (int slot = 0; slot < OrderDraft.MAX_OTHER_FLAVORS; slot++) {
+                    String value = params.get("half_" + line.getId() + "_" + slot);
+                    if (value != null && value.strip().matches("\\d{1,18}")) {
+                        flavors.add(Long.valueOf(value.strip()));
+                    }
                 }
+                line.setOtherFlavors(flavors);
             }
         }
     }
@@ -410,6 +441,12 @@ public class OrderViewController {
         if (params.containsKey(key)) {
             setter.accept(params.get(key));
         }
+    }
+
+    /** Perfil de quem está na tela; sem usuário identificado, vale o mais restrito. */
+    private static Role currentRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof AppUserDetails details ? details.getRole() : Role.OPERATOR;
     }
 
     private static String formatMoney(BigDecimal value) {
