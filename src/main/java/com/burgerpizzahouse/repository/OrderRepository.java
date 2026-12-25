@@ -49,24 +49,20 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     long countByStatusIn(Collection<OrderStatus> statuses);
 
-    @Query("select sum(o.total) from Order o where o.status = :status")
-    BigDecimal sumTotalByStatus(@Param("status") OrderStatus status);
+    /** Faturamento de todo o período: mesmo critério dos relatórios (todos os pedidos não cancelados). */
+    @Query("select sum(o.total) from Order o where o.status <> :excluded")
+    BigDecimal sumTotalExcluding(@Param("excluded") OrderStatus excluded);
 
     @Query("select count(o) from Order o where o.createdAt >= :from and o.createdAt < :to")
     long countCreatedBetween(@Param("from") Instant from, @Param("to") Instant to);
 
-    @Query("select sum(o.total) from Order o "
-            + "where o.status = :status and o.createdAt >= :from and o.createdAt < :to")
-    BigDecimal sumTotalByStatusBetween(@Param("status") OrderStatus status,
-                                       @Param("from") Instant from, @Param("to") Instant to);
-
     /**
-     * Faturamento (entregues) agrupado por dia no fuso do negócio. O fuso entra uma única vez
+     * Faturamento (não cancelados) agrupado por dia no fuso do negócio. O fuso entra uma única vez
      * (GROUP BY por posição), evitando que SELECT e GROUP BY tenham placeholders diferentes.
      */
     @Query(value = "select cast(timezone(:tz, o.created_at) as date) as day, sum(o.total) as revenue "
             + "from orders o "
-            + "where o.status = 'DELIVERED' and o.created_at >= :from and o.created_at < :to "
+            + "where o.status <> 'CANCELLED' and o.created_at >= :from and o.created_at < :to "
             + "group by 1 order by 1", nativeQuery = true)
     List<Object[]> revenueByLocalDay(@Param("tz") String timeZone,
                                      @Param("from") Instant from, @Param("to") Instant to);
