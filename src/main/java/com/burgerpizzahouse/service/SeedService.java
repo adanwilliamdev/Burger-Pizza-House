@@ -18,7 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Dados iniciais (idempotente: nunca sobrescreve o que já existe). */
+/** Dados iniciais: o administrador (recriado se faltar) e, só no primeiro start fora de produção, exemplos. */
 @Service
 public class SeedService {
 
@@ -47,7 +47,8 @@ public class SeedService {
     public void seed() {
         log.info("Iniciando seed...");
 
-        if (users.findByEmailIgnoreCase(ADMIN_EMAIL).isEmpty()) {
+        boolean firstStart = users.findByEmailIgnoreCase(ADMIN_EMAIL).isEmpty();
+        if (firstStart) {
             String adminPassword = props.seed().adminPassword();
             // Em produção a senha padrão do repositório seria publicamente conhecida: recusa subir com ela.
             if (props.isProduction() && (adminPassword == null || adminPassword.length() < 8
@@ -58,6 +59,11 @@ public class SeedService {
             User admin = new User("Administrador", ADMIN_EMAIL, encoder.encode(adminPassword), Role.ADMIN);
             users.save(admin);
             log.info("Admin criado: {}", ADMIN_EMAIL);
+        }
+
+        // Exemplos só numa instalação nova e fora de produção: o que for apagado ou renomeado não volta.
+        if (!firstStart || props.isProduction() || products.count() > 0 || ingredients.count() > 0) {
+            return;
         }
 
         Ingredient farinha = ingredient("Farinha", "kg", "50", "10", "3.50");
