@@ -41,19 +41,26 @@ public class JwtService {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String createAccessToken(long userId) {
-        return create(userId, Duration.ofMinutes(props.jwt().accessTokenExpireMinutes()), TYPE_ACCESS);
+    public String createAccessToken(long userId, int version) {
+        return create(userId, version, Duration.ofMinutes(props.jwt().accessTokenExpireMinutes()), TYPE_ACCESS);
     }
 
-    public String createRefreshToken(long userId) {
-        return create(userId, Duration.ofDays(props.jwt().refreshTokenExpireDays()), TYPE_REFRESH);
+    public String createRefreshToken(long userId, int version) {
+        return create(userId, version, Duration.ofDays(props.jwt().refreshTokenExpireDays()), TYPE_REFRESH);
     }
 
-    private String create(long userId, Duration ttl, String type) {
+    /** O token só vale enquanto a versão dele for a do usuário (tokens antigos, sem o campo, contam como 0). */
+    public static boolean hasVersion(Claims claims, int version) {
+        Integer claimed = claims.get("ver", Integer.class);
+        return (claimed == null ? 0 : claimed) == version;
+    }
+
+    private String create(long userId, int version, Duration ttl, String type) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("type", type)
+                .claim("ver", version)
                 // jti único: sem ele, dois tokens emitidos no mesmo segundo seriam idênticos e revogar
                 // um (rotação do refresh) revogaria o outro.
                 .id(UUID.randomUUID().toString().replace("-", ""))
