@@ -42,6 +42,10 @@ public class Order extends AuditedEntity {
     @Column(name = "coupon_code", length = 40)
     private String couponCode;
 
+    /** Cupom que consumiu um uso neste pedido (o código pode ser renomeado depois; o id não muda). */
+    @Column(name = "coupon_id")
+    private Long couponId;
+
     @Column(name = "customer_name", length = 150)
     private String customerName;
 
@@ -176,6 +180,14 @@ public class Order extends AuditedEntity {
 
     public void setCustomer(Customer customer) {
         this.customer = customer;
+    }
+
+    public Long getCouponId() {
+        return couponId;
+    }
+
+    public void setCouponId(Long couponId) {
+        this.couponId = couponId;
     }
 
     public String getCouponCode() {
