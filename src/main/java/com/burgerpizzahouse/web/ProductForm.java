@@ -60,6 +60,8 @@ public class ProductForm {
     @DecimalMin(value = "0", message = "O custo não pode ser negativo.")
     private BigDecimal cost = BigDecimal.ZERO;
 
+    /** Só para exibição. */
+    private BigDecimal recipeCost;
     private Category category = Category.PIZZA;
     private ProductType type = ProductType.SIMPLE;
     private boolean active = true;
@@ -78,7 +80,8 @@ public class ProductForm {
         form.name = p.name();
         form.description = p.description();
         form.price = p.price();
-        form.cost = p.cost();
+        form.cost = p.manualCost();
+        form.recipeCost = p.costFromRecipe() ? p.cost() : null;
         form.category = p.category();
         form.type = p.type();
         form.active = p.isActive();
@@ -132,6 +135,10 @@ public class ProductForm {
 
     public void setCost(BigDecimal cost) {
         this.cost = cost;
+    }
+
+    public BigDecimal getRecipeCost() {
+        return recipeCost;
     }
 
     public Category getCategory() {
