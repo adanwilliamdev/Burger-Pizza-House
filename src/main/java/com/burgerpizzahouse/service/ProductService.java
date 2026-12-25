@@ -117,6 +117,10 @@ public class ProductService {
                         .orElseThrow(() -> BusinessException.notFound("Ingrediente não encontrado."));
                 String unit = line.unit() == null || line.unit().isBlank() ? ingredient.getUnit() : line.unit().strip();
                 BigDecimal quantity = line.quantity();
+                if (!Units.compatible(unit, ingredient.getUnit())) {
+                    throw new BusinessException("\"" + ingredient.getName() + "\" é controlado em "
+                            + ingredient.getUnit() + "; a receita não pode usar \"" + unit + "\".");
+                }
                 newLines.add(new ProductIngredient(ingredient, quantity, unit));
             }
         }
