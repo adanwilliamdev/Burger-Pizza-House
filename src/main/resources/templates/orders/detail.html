@@ -18,7 +18,7 @@
                   <p class="fw-500" th:text="${item.productName()}">Produto</p>
                   <p class="small muted" th:if="${item.notes() != null}" th:text="${item.notes()}"></p>
                   <p class="small muted" th:if="${!item.halfFlavors().isEmpty()}"
-                     th:text="'Meio a meio: ' + ${item.productName()} + ' / ' + ${#strings.listJoin(item.halfFlavors(), ' / ')}"></p>
+                     th:text="(${item.halfFlavors().size() == 1} ? 'Meio a meio: ' : 'Sabores: ') + ${item.productName()} + ' / ' + ${#strings.listJoin(item.halfFlavors(), ' / ')}"></p>
                 </td>
                 <td th:text="${item.quantity()}">1</td>
                 <td th:text="${@fmt.money(item.unitPrice())}">R$ 0,00</td>
@@ -131,6 +131,11 @@
                 <option th:each="m : ${paymentMethods}" th:value="${m.name()}" th:text="${m.label}"
                         th:selected="${m == order.paymentMethod()}">Dinheiro</option>
               </select>
+            </div>
+            <div class="stack-sm gap-8" th:if="${cancelNeedsApproval}">
+              <p class="hint">Este cancelamento precisa da aprovação de um gerente.</p>
+              <input class="input" type="email" name="approverEmail" placeholder="E-mail do gerente" required autocomplete="off" aria-label="E-mail do gerente">
+              <input class="input" type="password" name="approverPassword" placeholder="Senha do gerente" required autocomplete="new-password" aria-label="Senha do gerente">
             </div>
             <button type="submit" class="btn block destructive">Cancelar pedido</button>
           </form>
