@@ -18,8 +18,9 @@
           <textarea class="textarea" id="description" th:field="*{description}"></textarea></div>
         <div class="field"><label for="price">Preço de venda (R$)</label>
           <input class="input" id="price" type="number" min="0" step="0.01" th:field="*{price}" required></div>
-        <div class="field"><label for="cost">Custo estimado (R$)</label>
-          <input class="input" id="cost" type="number" min="0" step="0.01" th:field="*{cost}"></div>
+        <div class="field"><label for="cost">Custo manual (R$), usado só sem receita</label>
+          <input class="input" id="cost" type="number" min="0" step="0.01" th:field="*{cost}">
+          <span class="hint" th:if="${form.recipeCost != null}" th:text="'Custo atual pela receita: ' + ${@fmt.money(form.recipeCost)}"></span></div>
         <div class="field"><label for="category">Categoria</label>
           <select class="select" id="category" th:field="*{category}">
             <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}">Pizza</option>
@@ -39,7 +40,8 @@
       <div class="card-header"><h2 class="card-title">Receita (ingredientes)</h2></div>
       <div class="card-body stack-sm">
         <p class="muted small">Deixe em branco as linhas que não usar; use "Adicionar ingrediente" para mais linhas.
-          Cada pedido baixa do estoque estas quantidades por unidade vendida.</p>
+          Cada pedido baixa do estoque estas quantidades por unidade vendida.
+          Você pode usar g com ingrediente em kg e ml com ingrediente em L (ou o contrário). Vazio = unidade do ingrediente.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Ingrediente</th><th class="w-130">Quantidade</th><th class="w-100">Unidade</th></tr></thead>
@@ -51,7 +53,7 @@
                     <option th:each="i : ${ingredients}" th:value="${i.id()}" th:text="${i.name()} + ' (' + ${i.unit()} + ')'">Farinha</option>
                   </select>
                 </td>
-                <td><input class="input" type="number" min="0" step="0.01" th:field="*{lines[__${st.index}__].quantity}" aria-label="Quantidade"></td>
+                <td><input class="input" type="number" min="0" step="0.0001" th:field="*{lines[__${st.index}__].quantity}" aria-label="Quantidade"></td>
                 <td><input class="input" th:field="*{lines[__${st.index}__].unit}" maxlength="10" placeholder="auto" aria-label="Unidade"></td>
               </tr>
             </tbody>
