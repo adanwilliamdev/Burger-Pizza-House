@@ -1,5 +1,8 @@
 package com.burgerpizzahouse.api;
 
+import org.springframework.web.bind.annotation.PutMapping;
+import com.burgerpizzahouse.service.UserService;
+import com.burgerpizzahouse.dto.UserDtos.PasswordChangeRequest;
 import com.burgerpizzahouse.dto.AuthDtos.LoginRequest;
 import com.burgerpizzahouse.dto.AuthDtos.LoginResponse;
 import com.burgerpizzahouse.dto.AuthDtos.RefreshRequest;
@@ -25,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthApiController {
 
     private final AuthService auth;
+    private final UserService users;
 
-    public AuthApiController(AuthService auth) {
+    public AuthApiController(AuthService auth, UserService users) {
         this.auth = auth;
+        this.users = users;
     }
 
     @PostMapping("/login")
@@ -44,6 +49,14 @@ public class AuthApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshRequest request) {
         auth.logout(request.refreshToken());
+    }
+
+    /** Troca a própria senha. Os tokens anteriores deixam de valer; a resposta traz um par novo. */
+    @PutMapping("/me/password")
+    public TokenPair changePassword(@Valid @RequestBody PasswordChangeRequest request,
+                                    @AuthenticationPrincipal AppUserDetails me, HttpServletRequest http) {
+        users.changeOwnPassword(me.getId(), request.currentPassword(), request.newPassword(), http.getRemoteAddr());
+        return auth.issueTokens(me.getId());
     }
 
     @GetMapping("/me")
