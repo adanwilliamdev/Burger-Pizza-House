@@ -1,5 +1,7 @@
 package com.burgerpizzahouse.service;
 
+import com.burgerpizzahouse.repository.CouponRepository;
+import com.burgerpizzahouse.dto.OrderDtos.ApprovalRequest;
 import java.util.TreeSet;
 import java.util.Optional;
 import com.burgerpizzahouse.dto.OrderDtos.RefundResponse;
@@ -88,12 +90,14 @@ public class OrderService {
     private final ApplicationEventPublisher events;
     private final AppProperties props;
     private final RefundRepository refunds;
+    private final ApprovalPolicy approvals;
+    private final CouponRepository coupons;
 
     public OrderService(OrderRepository orders, ProductRepository products, ProductIngredientRepository recipeLines,
                         IngredientRepository ingredients, StockMovementRepository movements,
                         AuditLogRepository audits, UserRepository users, JdbcTemplate jdbc,
                         ApplicationEventPublisher events, AppProperties props,
-                        RefundRepository refunds) {
+                        RefundRepository refunds, ApprovalPolicy approvals, CouponRepository coupons) {
         this.orders = orders;
         this.products = products;
         this.recipeLines = recipeLines;
@@ -105,6 +109,8 @@ public class OrderService {
         this.events = events;
         this.props = props;
         this.refunds = refunds;
+        this.approvals = approvals;
+        this.coupons = coupons;
     }
 
     // ------------------------------------------------------------------ consulta
@@ -174,6 +180,12 @@ public class OrderService {
 
     @Transactional
     public OrderResponse create(Long userId, OrderCreateRequest data) {
+        return create(userId, data, null);
+    }
+
+    /** {@code clientIp} entra no bloqueio por tentativas quando há senha de gerente para conferir. */
+    @Transactional
+    public OrderResponse create(Long userId, OrderCreateRequest data, String clientIp) {
         if (data.items() == null || data.items().isEmpty()) {
             throw new BusinessException("O pedido precisa ter ao menos um item");
         }
@@ -235,6 +247,7 @@ public class OrderService {
         if (discount.compareTo(subtotal) > 0) {
             throw new BusinessException("O desconto não pode ser maior que o subtotal do pedido");
         }
+        String approvedBy = approvals.checkDiscount(userId, discount, subtotal, data.approval(), clientIp);
         BigDecimal total = Money.round(subtotal.subtract(discount).add(deliveryFee));
 
         // --- estoque: trava os ingredientes, converte as unidades, soma por ingrediente e só então valida
@@ -311,7 +324,9 @@ public class OrderService {
         }
 
         audits.save(new AuditLog(userId, "CREATE_ORDER", "Order", String.valueOf(order.getId()),
-                "Pedido #" + number + " criado — total " + total.toPlainString()));
+                "Pedido #" + number + " criado — total " + total.toPlainString()
+                        + (approvedBy == null ? "" : " — desconto de " + discount.toPlainString() + " aprovado por "
+                        + approvedBy)));
         events.publishEvent(new DashboardChangedEvent());
         return Mappers.toResponse(order);
     }
@@ -342,6 +357,14 @@ public class OrderService {
     @Transactional
     public OrderResponse updateStatus(Long orderId, OrderStatus newStatus, Long userId, String cancelReason,
                                       Boolean returnToStock, PaymentMethod refundMethod) {
+        return updateStatus(orderId, newStatus, userId, cancelReason, returnToStock, refundMethod, null, null);
+    }
+
+    /** Como acima, com a aprovação de gerente exigida de operadores para certos cancelamentos. */
+    @Transactional
+    public OrderResponse updateStatus(Long orderId, OrderStatus newStatus, Long userId, String cancelReason,
+                                      Boolean returnToStock, PaymentMethod refundMethod, ApprovalRequest approval,
+                                      String clientIp) {
         // Relê o pedido com lock: dois "cancelar" simultâneos não podem devolver o estoque duas vezes.
         Order order = orders.findByIdForUpdate(orderId)
                 .orElseThrow(() -> BusinessException.notFound("Pedido não encontrado."));
@@ -360,6 +383,10 @@ public class OrderService {
             if (prepared && reason == null) {
                 throw new BusinessException("Informe o motivo do cancelamento de um pedido que já estava em preparo.");
             }
+            String approvedBy = approvals.checkCancel(userId, oldStatus, order.isPaid(), approval, clientIp);
+            if (order.getCouponId() != null) {
+                coupons.releaseUse(order.getCouponId()); // o cliente não perde o uso de um pedido que não houve
+            }
             boolean giveBack = returnToStock != null ? returnToStock : !prepared;
             order.setCancelReason(reason);
             order.setStockReturned(giveBack);
@@ -369,6 +396,9 @@ public class OrderService {
             auditDetails += giveBack ? " (insumos devolvidos ao estoque)" : " (perda: insumos NÃO devolvidos)";
             if (reason != null) {
                 auditDetails += " — motivo: " + reason;
+            }
+            if (approvedBy != null) {
+                auditDetails += " — aprovado por " + approvedBy;
             }
             if (order.isPaid()) {
                 PaymentMethod method = refundMethod == null ? order.getPaymentMethod() : refundMethod;
