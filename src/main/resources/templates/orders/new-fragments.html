@@ -35,28 +35,34 @@
   <div class="cart-line" th:each="l : ${cart}">
     <div class="row-between">
       <p class="fw-500" th:text="${l.name()}">Produto</p>
-      <button type="submit" name="op" th:value="'remove:' + ${l.productId()}" class="btn ghost icon"
+      <button type="submit" name="op" th:value="'remove:' + ${l.lineId()}" class="btn ghost icon"
               title="Remover item" aria-label="Remover item">✕</button>
     </div>
     <div class="row-between">
       <div class="qty">
-        <button type="submit" name="op" th:value="'dec:' + ${l.productId()}" class="btn outline icon" aria-label="Diminuir">−</button>
+        <button type="submit" name="op" th:value="'dec:' + ${l.lineId()}" class="btn outline icon" aria-label="Diminuir">−</button>
         <span th:text="${l.quantity()}">1</span>
-        <button type="submit" name="op" th:value="'inc:' + ${l.productId()}" class="btn outline icon" aria-label="Aumentar">+</button>
+        <button type="submit" name="op" th:value="'inc:' + ${l.lineId()}" class="btn outline icon" aria-label="Aumentar">+</button>
       </div>
       <span class="fw-500" th:text="${@fmt.money(l.lineTotal())}">R$ 0,00</span>
     </div>
     <input class="input sm" type="text" placeholder="Observações (ex: sem cebola)"
-           th:id="'notes_' + ${l.productId()}" th:name="'notes_' + ${l.productId()}" th:value="${l.notes()}"
+           th:id="'notes_' + ${l.lineId()}" th:name="'notes_' + ${l.lineId()}" th:value="${l.notes()}"
            aria-label="Observações do item">
+    <div th:if="${l.quantity() > 1}">
+      <button type="submit" name="op" th:value="'split:' + ${l.lineId()}" class="btn ghost sm">Separar 1 para personalizar</button>
+    </div>
     <div class="field" th:if="${l.pizza()}">
-      <select class="select sm" th:name="'half_' + ${l.productId()}" data-recalc aria-label="Meio a meio com">
-        <option value="">Pizza inteira</option>
-        <option th:each="o : ${pizzaOptions}" th:if="${o.id() != l.productId()}" th:value="${o.id()}"
-                th:text="'Meio a meio com ' + ${o.name()}"
-                th:selected="${l.halfWithId() != null and l.halfWithId() == o.id()}">Meio a meio com Calabresa</option>
+      <select class="select sm" th:each="slot : ${l.slots()}" th:name="'half_' + ${l.lineId()} + '_' + ${slot}"
+              data-recalc th:attr="aria-label='Sabor ' + ${slot + 2}">
+        <option value="" th:text="${slot == 0} ? 'Pizza inteira' : '+ Adicionar outro sabor'">Pizza inteira</option>
+        <option th:each="o : ${pizzaOptions}"
+                th:if="${o.id() != l.productId() and (!l.flavorIds().contains(o.id()) or (slot < l.flavorIds().size() and l.flavorIds().get(slot) == o.id()))}"
+                th:value="${o.id()}" th:text="'+ ' + ${o.name()}"
+                th:selected="${slot < l.flavorIds().size() and l.flavorIds().get(slot) == o.id()}">+ Calabresa</option>
       </select>
-      <span class="hint" th:if="${l.halfWithName() != null}">Cobra o sabor mais caro; o estoque é baixado meio a meio.</span>
+      <span class="hint" th:if="${!l.flavorNames().isEmpty()}"
+            th:text="${l.flavorNames().size() + 1} + ' sabores: cobra o mais caro e baixa o estoque em partes iguais.'"></span>
     </div>
   </div>
 </div>
@@ -69,6 +75,11 @@
   <p class="small" th:if="${couponPreview != null and !couponPreview.message().isEmpty()}"
      th:classappend="${couponPreview.valid()} ? 'text-primary' : 'text-destructive'" th:text="${couponPreview.message()}"></p>
   <div class="summary-total"><span>Total</span><span th:text="${@fmt.money(total)}">R$ 0,00</span></div>
+  <div class="stack-sm gap-8" th:if="${needsApproval}">
+    <p class="small text-destructive" th:text="'Desconto acima de ' + ${discountLimit} + '%: peça a um gerente para aprovar.'"></p>
+    <input class="input sm" type="email" name="approverEmail" placeholder="E-mail do gerente" autocomplete="off" aria-label="E-mail do gerente">
+    <input class="input sm" type="password" name="approverPassword" placeholder="Senha do gerente" autocomplete="new-password" aria-label="Senha do gerente">
+  </div>
   <div class="cart-actions">
     <button type="submit" name="op" value="refresh" class="btn outline">Atualizar total</button>
     <button type="submit" class="btn" th:formaction="@{/orders/new/submit}"
