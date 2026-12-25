@@ -1,0 +1,36 @@
+name: Screenshots
+
+# Execução manual: sobe a aplicação com banco descartável, captura as telas e grava os PNGs na branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Subir aplicação
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Capturar telas
+        env:
+          SEED_DEMO: "1"
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          python docs/screenshots/capture.py
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs app
+      - name: Gravar imagens na branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          git diff --cached --quiet || git commit -m "docs: atualiza screenshots"
+          git push
