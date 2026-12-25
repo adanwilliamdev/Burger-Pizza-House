@@ -1,5 +1,8 @@
 package com.burgerpizzahouse.web;
 
+import java.util.Optional;
+import java.util.List;
+import java.util.ArrayList;
 import com.burgerpizzahouse.domain.OrderType;
 import com.burgerpizzahouse.domain.PaymentMethod;
 import java.io.Serializable;
@@ -15,18 +18,26 @@ public class OrderDraft implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /** Máximo de sabores além do principal (pizza de até 4 sabores, como na API). */
+    public static final int MAX_OTHER_FLAVORS = 3;
+
+    /** Um item do carrinho. O mesmo produto pode aparecer em várias linhas, cada uma com seus detalhes. */
     public static class Line implements Serializable {
         private static final long serialVersionUID = 1L;
 
+        private final int id;
         private final long productId;
-        private int quantity;
+        private int quantity = 1;
         private String notes = "";
-        /** Meio a meio: id do outro sabor (null = pizza inteira). */
-        private Long halfWith;
+        private final List<Long> otherFlavors = new ArrayList<>();
 
-        public Line(long productId, int quantity) {
+        private Line(int id, long productId) {
+            this.id = id;
             this.productId = productId;
-            this.quantity = quantity;
+        }
+
+        public int getId() {
+            return id;
         }
 
         public long getProductId() {
@@ -37,18 +48,6 @@ public class OrderDraft implements Serializable {
             return quantity;
         }
 
-        public void setQuantity(int quantity) {
-            this.quantity = quantity;
-        }
-
-        public Long getHalfWith() {
-            return halfWith;
-        }
-
-        public void setHalfWith(Long halfWith) {
-            this.halfWith = halfWith;
-        }
-
         public String getNotes() {
             return notes;
         }
@@ -56,9 +55,26 @@ public class OrderDraft implements Serializable {
         public void setNotes(String notes) {
             this.notes = notes == null ? "" : notes;
         }
+
+        public List<Long> getOtherFlavors() {
+            return otherFlavors;
+        }
+
+        /** Troca os outros sabores, ignorando repetidos, o próprio produto e o que passar do limite. */
+        public void setOtherFlavors(List<Long> ids) {
+            List<Long> clean = ids.stream().filter(f -> f != null && f != productId).distinct()
+                    .limit(MAX_OTHER_FLAVORS).toList();
+            otherFlavors.clear();
+            otherFlavors.addAll(clean);
+        }
+
+        private boolean isPlain() {
+            return notes.isBlank() && otherFlavors.isEmpty();
+        }
     }
 
-    private final Map<Long, Line> lines = new LinkedHashMap<>();
+    private final List<Line> lines = new ArrayList<>();
+    private int lastLineId;
     private String category = "";
     private String customerName = "";
     private String customerPhone = "";
@@ -70,34 +86,39 @@ public class OrderDraft implements Serializable {
     private String note = "";
     private String couponCode = "";
 
-    public Map<Long, Line> getLines() {
+    public List<Line> getLines() {
         return lines;
     }
 
+    /** Soma na linha sem detalhes do produto; se todas foram personalizadas, abre uma linha nova. */
     public void add(long productId) {
-        Line line = lines.get(productId);
-        if (line == null) {
-            lines.put(productId, new Line(productId, 1));
-        } else {
-            line.setQuantity(line.getQuantity() + 1);
-        }
+        lines.stream().filter(l -> l.productId == productId && l.isPlain()).findFirst()
+                .ifPresentOrElse(l -> l.quantity++, () -> lines.add(new Line(++lastLineId, productId)));
     }
 
-    public void changeQuantity(long productId, int delta) {
-        Line line = lines.get(productId);
-        if (line == null) {
-            return;
-        }
-        int next = line.getQuantity() + delta;
-        if (next <= 0) {
-            lines.remove(productId);
-        } else {
-            line.setQuantity(next);
-        }
+    public void changeQuantity(int lineId, int delta) {
+        find(lineId).ifPresent(line -> {
+            line.quantity += delta;
+            if (line.quantity <= 0) {
+                lines.remove(line);
+            }
+        });
     }
 
-    public void remove(long productId) {
-        lines.remove(productId);
+    /** Tira uma unidade da linha e a coloca numa linha própria, logo abaixo, para personalizar. */
+    public void split(int lineId) {
+        find(lineId).filter(line -> line.quantity > 1).ifPresent(line -> {
+            line.quantity--;
+            lines.add(lines.indexOf(line) + 1, new Line(++lastLineId, line.productId));
+        });
+    }
+
+    public void remove(int lineId) {
+        lines.removeIf(l -> l.id == lineId);
+    }
+
+    private Optional<Line> find(int lineId) {
+        return lines.stream().filter(l -> l.id == lineId).findFirst();
     }
 
     public void clear() {
