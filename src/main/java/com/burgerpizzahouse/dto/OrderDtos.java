@@ -36,7 +36,16 @@ public final class OrderDtos {
             @DecimalMin(value = "0", message = "A taxa de entrega não pode ser negativa.") BigDecimal deliveryFee,
             String note,
             /** Cupom de desconto (opcional); aplicado sobre os itens, somado ao desconto manual. */
-            String couponCode) {
+            String couponCode,
+            /** Aprovação de um gerente, quando o desconto passa do limite de quem faz o pedido. */
+            ApprovalRequest approval) {
+
+        public OrderCreateRequest(String customerName, String customerPhone, String customerAddress, OrderType type,
+                                  PaymentMethod paymentMethod, List<OrderItemRequest> items, BigDecimal discount,
+                                  BigDecimal deliveryFee, String note, String couponCode) {
+            this(customerName, customerPhone, customerAddress, type, paymentMethod, items, discount, deliveryFee,
+                    note, couponCode, null);
+        }
 
         /** Pedido sem cupom (mantém compatível quem já monta o pedido sem esse campo). */
         public OrderCreateRequest(String customerName, String customerPhone, String customerAddress, OrderType type,
@@ -57,7 +66,16 @@ public final class OrderDtos {
             String cancelReason,
             Boolean returnToStock,
             /** Forma do estorno ao cancelar um pedido pago (padrão: a forma do pagamento). */
-            PaymentMethod refundMethod) {
+            PaymentMethod refundMethod,
+            ApprovalRequest approval) {
+    }
+
+    /** E-mail e senha de um gerente ou administrador, informados na hora para liberar a operação. */
+    public record ApprovalRequest(String email, String password) {
+        @Override
+        public String toString() {
+            return "ApprovalRequest[email=" + email + "]"; // a senha nunca aparece em log
+        }
     }
 
     public record PaymentRequest(
