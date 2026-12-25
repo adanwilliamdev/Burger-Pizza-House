@@ -39,10 +39,15 @@ public class CheckoutService {
 
     @Transactional
     public OrderResponse create(Long userId, OrderCreateRequest request) {
+        return create(userId, request, null);
+    }
+
+    @Transactional
+    public OrderResponse create(Long userId, OrderCreateRequest request, String clientIp) {
         // Confere o cupom antes de mexer no estoque: código errado falha rápido.
         Coupon coupon = coupons.requireUsable(request.couponCode());
 
-        OrderResponse created = orders.create(userId, request);
+        OrderResponse created = orders.create(userId, request, clientIp);
         Order order = orderRepository.findById(created.id())
                 .orElseThrow(() -> new BusinessException("Pedido não encontrado após a criação."));
 
@@ -58,6 +63,7 @@ public class CheckoutService {
                 order.setDiscount(order.getDiscount().add(couponDiscount));
                 order.setTotal(order.getTotal().subtract(couponDiscount));
                 order.setCouponCode(coupon.getCode());
+                order.setCouponId(coupon.getId());
                 audits.save(new AuditLog(userId, "APPLY_COUPON", "Order", String.valueOf(order.getId()),
                         "Cupom " + coupon.getCode() + " aplicado no pedido #" + order.getNumber() + ": -"
                                 + couponDiscount.toPlainString()));
