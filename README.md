@@ -80,6 +80,7 @@ O projeto prioriza consistência transacional, controle de concorrência, segura
 - Ingredientes com estoque baixo.
 - Produtos mais vendidos.
 - Histórico de faturamento por período.
+- Faturamento = todos os pedidos não cancelados, o mesmo critério dos relatórios.
 
 ### 💳 Pagamentos e caixa
 - Registro de pagamentos.
@@ -308,6 +309,37 @@ O ambiente de produção utiliza:
 - Swagger desabilitado por padrão.
 - HTTPS através de proxy reverso.
 - Validação de credenciais administrativas e chaves JWT.
+
+## 💾 Backup do Postgres
+
+Em produção, o serviço `backup` do `docker-compose.prod.yml` grava um dump ao subir e depois um por dia em
+`./backups` (mude com `BACKUP_DIR`) e apaga os com mais de `BACKUP_KEEP_DAYS` dias (padrão 14).
+
+```bash
+DC="docker compose --env-file .env.prod -f docker-compose.prod.yml"
+$DC logs backup                                  # conferir se está rodando
+$DC exec backup sh /scripts/backup.sh            # backup manual (faça antes de atualizar)
+
+# restaurar: substitui o banco inteiro
+$DC stop app
+$DC exec backup sh /scripts/restore.sh /backups/bph-AAAAMMDD-HHMMSS.dump
+$DC start app
+```
+
+- **Copie os backups para outra máquina** (nuvem ou outro computador). Se o disco do servidor falhar, a pasta
+  local se perde junto com o banco.
+- Os arquivos contêm dados de clientes e senhas em hash: restrinja o acesso a eles.
+- Teste a restauração de tempos em tempos em um ambiente separado.
+
+## 🛂 Limites por perfil
+
+| Ação | Operador | Gerente | Admin |
+|---|---|---|---|
+| Desconto manual (% do subtotal) | até 10% | até 100% | até 100% |
+| Cancelar pedido pago ou em preparo | com aprovação | sim | sim |
+
+Acima do limite, um gerente ou admin informa e-mail e senha no próprio pedido (na API, campo `approval`).
+Os percentuais vêm de `DISCOUNT_OPERATOR_MAX_PERCENT` e `DISCOUNT_MANAGER_MAX_PERCENT`.
 
 ## 🧪 Testes
 
