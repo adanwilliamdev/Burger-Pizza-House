@@ -29,6 +29,27 @@ services:
       timeout: 5s
       retries: 10
 
+  # Um pg_dump por dia em BACKUP_DIR. Copie essa pasta para OUTRA máquina (veja "Backup" no README).
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "/scripts/backup-loop.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-bph_user}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-burger_pizza_house}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${BUSINESS_TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -61,6 +82,8 @@ services:
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?defina SEED_ADMIN_PASSWORD no .env.prod (8+ caracteres)}
       APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      DISCOUNT_OPERATOR_MAX_PERCENT: ${DISCOUNT_OPERATOR_MAX_PERCENT:-10}
+      DISCOUNT_MANAGER_MAX_PERCENT: ${DISCOUNT_MANAGER_MAX_PERCENT:-100}
       BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-America/Sao_Paulo}
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
       LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-900}
