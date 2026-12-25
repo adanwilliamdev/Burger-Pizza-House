@@ -19,6 +19,7 @@ public class AppUserDetails implements UserDetails {
     private final String passwordHash;
     private final Role role;
     private final boolean active;
+    private final int tokenVersion;
 
     public AppUserDetails(User user) {
         this.id = user.getId();
@@ -27,6 +28,11 @@ public class AppUserDetails implements UserDetails {
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole();
         this.active = user.isActive();
+        this.tokenVersion = user.getTokenVersion();
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 
     public Long getId() {
