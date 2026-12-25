@@ -1,5 +1,11 @@
 package com.burgerpizzahouse.api;
 
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.burgerpizzahouse.security.AppUserDetails;
+import com.burgerpizzahouse.dto.UserDtos.PasswordResetRequest;
+import com.burgerpizzahouse.dto.UserDtos.UserActiveRequest;
 import com.burgerpizzahouse.dto.UserDtos.UserCreateRequest;
 import com.burgerpizzahouse.dto.UserDtos.UserResponse;
 import com.burgerpizzahouse.service.UserService;
@@ -36,5 +42,18 @@ public class UserApiController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
         return users.create(request);
+    }
+
+    @PutMapping("/{id}/active")
+    public UserResponse setActive(@PathVariable Long id, @Valid @RequestBody UserActiveRequest request,
+                                  @AuthenticationPrincipal AppUserDetails me) {
+        return users.setActive(me.getId(), id, request.isActive());
+    }
+
+    @PutMapping("/{id}/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@PathVariable Long id, @Valid @RequestBody PasswordResetRequest request,
+                              @AuthenticationPrincipal AppUserDetails me) {
+        users.resetPassword(me.getId(), id, request.password());
     }
 }
