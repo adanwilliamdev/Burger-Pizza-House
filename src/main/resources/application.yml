@@ -94,6 +94,10 @@ app:
     secret: ${JWT_SECRET_KEY:troque-esta-chave-em-producao-para-algo-aleatorio-e-longo}
     access-token-expire-minutes: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:15}
     refresh-token-expire-days: ${JWT_REFRESH_TOKEN_EXPIRE_DAYS:7}
+  # Desconto manual máximo (% do subtotal) sem aprovação. ADMIN não tem limite.
+  discount:
+    operator-max-percent: ${DISCOUNT_OPERATOR_MAX_PERCENT:10}
+    manager-max-percent: ${DISCOUNT_MANAGER_MAX_PERCENT:100}
   # Anti força bruta no login
   login:
     max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
