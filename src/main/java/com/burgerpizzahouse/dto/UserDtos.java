@@ -23,6 +23,17 @@ public final class UserDtos {
             Instant updatedAt) {
     }
 
+    public record UserActiveRequest(@NotNull @JsonProperty("is_active") Boolean isActive) {
+    }
+
+    public record PasswordResetRequest(@NotNull(message = "Informe a senha.") String password) {
+    }
+
+    public record PasswordChangeRequest(
+            @NotNull(message = "Informe a senha atual.") String currentPassword,
+            @NotNull(message = "Informe a nova senha.") String newPassword) {
+    }
+
     public record UserCreateRequest(
             @NotBlank(message = "Informe o nome.") @Size(max = 150) String name,
             @NotBlank(message = "Informe o e-mail.") @Email(message = "E-mail inválido.") @Size(max = 255) String email,
