@@ -1,5 +1,7 @@
 package com.burgerpizzahouse.config;
 
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import com.burgerpizzahouse.security.SessionRevocationFilter;
 import com.burgerpizzahouse.repository.UserRepository;
 import com.burgerpizzahouse.security.ApiSecurityHandlers;
 import com.burgerpizzahouse.security.JwtAuthenticationFilter;
@@ -116,7 +118,8 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain webChain(HttpSecurity http, LoginThrottleService throttle) throws Exception {
+    SecurityFilterChain webChain(HttpSecurity http, LoginThrottleService throttle, UserRepository users)
+            throws Exception {
         http.headers(h -> h
                         .addHeaderWriter(webCsp())
                         .referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN))
@@ -142,6 +145,7 @@ public class SecurityConfig {
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
                 .addFilterBefore(new LoginThrottleFilter(throttle), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new SessionRevocationFilter(users), AuthorizationFilter.class)
                 .csrf(Customizer.withDefaults());
         return http.build();
     }
