@@ -68,7 +68,16 @@ public class IngredientService {
         Ingredient ingredient = ingredients.findByIdForUpdate(id)
                 .orElseThrow(() -> BusinessException.notFound("Ingrediente não encontrado."));
         ingredient.setName(request.name().strip());
-        ingredient.setUnit(unitOf(request.unit()));
+        String unit = unitOf(request.unit());
+        if (!unit.equals(ingredient.getUnit())) {
+            for (var line : recipeLines.findByIngredientId(id)) {
+                if (!Units.compatible(line.getUnit(), unit)) {
+                    throw BusinessException.conflict("A receita de \"" + line.getProduct().getName() + "\" usa "
+                            + line.getUnit() + ", que não converte para " + unit + ". Ajuste a receita primeiro.");
+                }
+            }
+        }
+        ingredient.setUnit(unit);
         ingredient.setMinStock(nonNegative(request.minStock()));
         ingredient.setCostPerUnit(request.costPerUnit());
 
