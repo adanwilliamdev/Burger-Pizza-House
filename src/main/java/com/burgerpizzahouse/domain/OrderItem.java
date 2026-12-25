@@ -39,6 +39,10 @@ public class OrderItem {
     @Column(name = "total_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalPrice;
 
+    /** Custo de uma unidade no momento da venda: mudanças de preço de compra não reescrevem o passado. */
+    @Column(name = "unit_cost", nullable = false, precision = 12, scale = 4)
+    private BigDecimal unitCost = BigDecimal.ZERO;
+
     @Column(columnDefinition = "text")
     private String notes;
 
@@ -85,6 +89,14 @@ public class OrderItem {
 
     public BigDecimal getTotalPrice() {
         return totalPrice;
+    }
+
+    public BigDecimal getUnitCost() {
+        return unitCost;
+    }
+
+    public void setUnitCost(BigDecimal unitCost) {
+        this.unitCost = unitCost;
     }
 
     public String getNotes() {
