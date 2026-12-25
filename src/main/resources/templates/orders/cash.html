@@ -14,11 +14,12 @@
     <div class="card-header"><h2 class="card-title">Recebido no dia</h2></div>
     <div class="card-body flush table-wrap">
       <table th:if="${!closing.byMethod().isEmpty()}">
-        <thead><tr><th>Forma de pagamento</th><th>Pedidos</th><th>Valor</th></tr></thead>
+        <thead><tr><th>Forma de pagamento</th><th>Pedidos</th><th>Estornos</th><th>Saldo</th></tr></thead>
         <tbody>
           <tr th:each="m : ${closing.byMethod()}">
             <td th:text="${m.method().label}">Dinheiro</td>
             <td th:text="${m.count()}">0</td>
+            <td th:text="${@fmt.money(m.refunded())}">R$ 0,00</td>
             <td th:text="${@fmt.money(m.amount())}">R$ 0,00</td>
           </tr>
         </tbody>
@@ -29,6 +30,7 @@
 
   <div class="card">
     <div class="card-body stack-sm gap-8">
+      <div class="summary-row"><span>Estornos do dia (já descontados)</span><span th:text="${@fmt.money(closing.totalRefunded())}">R$ 0,00</span></div>
       <div class="summary-total"><span>Total recebido</span><span th:text="${@fmt.money(closing.totalReceived())}">R$ 0,00</span></div>
       <div class="summary-row"><span>A receber (pedidos do dia não pagos)</span>
         <span th:text="${@fmt.money(closing.totalReceivable())} + ' (' + ${closing.receivableCount()} + ' pedidos)'">R$ 0,00</span></div>
