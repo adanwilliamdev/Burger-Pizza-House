@@ -37,6 +37,10 @@ public class User extends AuditedEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Muda a cada troca de senha ou desativação; sessões e tokens com versão antiga deixam de valer. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     protected User() {
     }
 
@@ -45,6 +49,14 @@ public class User extends AuditedEntity {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void revokeSessions() {
+        tokenVersion++;
     }
 
     public boolean isAdmin() {
