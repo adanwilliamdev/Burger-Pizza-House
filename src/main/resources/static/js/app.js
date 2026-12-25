@@ -85,6 +85,15 @@
       enqueue(button.value);
     });
 
+    // Enter na senha do gerente finaliza o pedido (em vez de só atualizar, o que limparia o campo).
+    orderForm.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && /^approver/.test(event.target.name || '')) {
+        event.preventDefault();
+        var finish = orderForm.querySelector('button[formaction]');
+        if (finish) { finish.click(); }
+      }
+    });
+
     // Campos que mudam o total (desconto, taxa, tipo, meio a meio) recalculam sozinhos.
     orderForm.addEventListener('change', function (event) {
       if (event.target.matches && event.target.matches('[data-recalc]')) { enqueue('refresh'); }
