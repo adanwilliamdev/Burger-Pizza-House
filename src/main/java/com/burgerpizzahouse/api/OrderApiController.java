@@ -1,5 +1,6 @@
 package com.burgerpizzahouse.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import com.burgerpizzahouse.service.BusinessException;
 import com.burgerpizzahouse.dto.OrderDtos.RefundResponse;
 import com.burgerpizzahouse.domain.OrderStatus;
@@ -77,8 +78,8 @@ public class OrderApiController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse create(@Valid @RequestBody OrderCreateRequest request,
-                                @AuthenticationPrincipal AppUserDetails user) {
-        return checkout.create(user.getId(), request);
+                                @AuthenticationPrincipal AppUserDetails user, HttpServletRequest http) {
+        return checkout.create(user.getId(), request, http.getRemoteAddr());
     }
 
     @GetMapping("/{id}")
@@ -88,9 +89,9 @@ public class OrderApiController {
 
     @PostMapping("/{id}/status")
     public OrderResponse updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest request,
-                                      @AuthenticationPrincipal AppUserDetails user) {
+                                      @AuthenticationPrincipal AppUserDetails user, HttpServletRequest http) {
         return orders.updateStatus(id, request.status(), user.getId(), request.cancelReason(), request.returnToStock(),
-                request.refundMethod());
+                request.refundMethod(), request.approval(), http.getRemoteAddr());
     }
 
     /** Estorno do pedido (404 se não houve). */
