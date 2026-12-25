@@ -74,6 +74,16 @@
         </div>
       </div>
 
+      <div class="card" th:if="${refund != null}">
+        <div class="card-header"><h2 class="card-title">Estorno</h2></div>
+        <div class="card-body stack-sm gap-8">
+          <div class="summary-row"><span>Valor</span><span th:text="${@fmt.money(refund.amount())}">R$ 0,00</span></div>
+          <div class="summary-row"><span>Forma</span><span th:text="${refund.method().label}">Pix</span></div>
+          <div class="summary-row"><span>Por</span><span th:text="${refund.userName() ?: '—'}">—</span></div>
+          <div class="summary-row"><span>Em</span><span th:text="${@fmt.dateTime(refund.refundedAt())}">—</span></div>
+        </div>
+      </div>
+
       <div class="card" th:if="${!order.paid() and order.status().name() != 'CANCELLED'}">
         <div class="card-header"><h2 class="card-title">Registrar pagamento</h2></div>
         <div class="card-body">
@@ -114,6 +124,13 @@
                             th:checked="${!order.status().preparedOrLater}"> Devolver ao estoque</label>
               <label><input type="radio" name="returnToStock" value="false"
                             th:checked="${order.status().preparedOrLater}"> Registrar como perda (insumos já usados)</label>
+            </div>
+            <div class="field" th:if="${order.paid()}">
+              <label for="refundMethod" th:text="'Pedido já pago: devolver ' + ${@fmt.money(order.total())} + ' em'">Devolver em</label>
+              <select class="select" id="refundMethod" name="refundMethod">
+                <option th:each="m : ${paymentMethods}" th:value="${m.name()}" th:text="${m.label}"
+                        th:selected="${m == order.paymentMethod()}">Dinheiro</option>
+              </select>
             </div>
             <button type="submit" class="btn block destructive">Cancelar pedido</button>
           </form>
