@@ -6,13 +6,25 @@
   <div class="card">
     <div class="card-body flush table-wrap">
       <table>
-        <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th class="actions">Ações</th></tr></thead>
         <tbody>
           <tr th:each="u : ${users}">
             <td class="fw-500" th:text="${u.name()}">Nome</td>
             <td th:text="${u.email()}">email</td>
             <td th:text="${u.role().label}">Operador</td>
             <td><span class="badge" th:classappend="${u.isActive()} ? 'success'" th:text="${u.isActive()} ? 'Ativo' : 'Inativo'">Ativo</span></td>
+            <td class="actions">
+              <a class="btn ghost sm" th:if="${u.id() == #authentication.principal.id}" th:href="@{/me}">Trocar minha senha</a>
+              <th:block th:if="${u.id() != #authentication.principal.id}">
+                <a class="btn ghost sm" th:href="@{/users/{id}/password(id=${u.id()})}">Redefinir senha</a>
+                <form class="inline-form" method="post" th:action="@{/users/{id}/active(id=${u.id()})}"
+                      th:attr="data-confirm=${u.isActive()} ? 'Desativar este usuário? Ele perde o acesso na hora.' : 'Reativar este usuário?'">
+                  <input type="hidden" name="active" th:value="${!u.isActive()}">
+                  <button class="btn ghost sm" type="submit" th:classappend="${u.isActive()} ? 'text-destructive'"
+                          th:text="${u.isActive()} ? 'Desativar' : 'Reativar'">Desativar</button>
+                </form>
+              </th:block>
+            </td>
           </tr>
         </tbody>
       </table>
