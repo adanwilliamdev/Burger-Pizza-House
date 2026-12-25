@@ -150,6 +150,7 @@ public class OrderViewController {
             redirect.addFlashAttribute("error", e.getMessage());
             return "redirect:/orders";
         }
+        model.addAttribute("refund", orders.findRefund(id).orElse(null));
         return "orders/detail";
     }
 
@@ -157,10 +158,11 @@ public class OrderViewController {
     public String updateStatus(@PathVariable Long id, @RequestParam OrderStatus status,
                                @RequestParam(required = false) String cancelReason,
                                @RequestParam(required = false) String returnToStock,
+                               @RequestParam(required = false) PaymentMethod refundMethod,
                                @AuthenticationPrincipal AppUserDetails me, RedirectAttributes redirect) {
         try {
             Boolean giveBack = returnToStock == null || returnToStock.isBlank() ? null : Boolean.valueOf(returnToStock);
-            orders.updateStatus(id, status, me.getId(), cancelReason, giveBack);
+            orders.updateStatus(id, status, me.getId(), cancelReason, giveBack, refundMethod);
             redirect.addFlashAttribute("success", "Status atualizado para \"" + status.getLabel() + "\".");
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
