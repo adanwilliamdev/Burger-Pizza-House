@@ -50,7 +50,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         users.findById(userId)
-                .filter(u -> u.isActive())
+                .filter(u -> u.isActive() && JwtService.hasVersion(claims.get(), u.getTokenVersion()))
                 .map(AppUserDetails::new)
                 .ifPresent(details -> SecurityContextHolder.getContext().setAuthentication(
                         UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities())));
