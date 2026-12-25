@@ -84,7 +84,10 @@ public final class CatalogDtos {
             String name,
             String description,
             BigDecimal price,
+            /** Custo efetivo: calculado pela receita; sem receita, o custo manual. */
             BigDecimal cost,
+            BigDecimal manualCost,
+            boolean costFromRecipe,
             Category category,
             ProductType type,
             @JsonProperty("is_active") boolean isActive,
