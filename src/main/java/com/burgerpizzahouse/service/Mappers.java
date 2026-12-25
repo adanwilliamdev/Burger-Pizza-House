@@ -1,5 +1,7 @@
 package com.burgerpizzahouse.service;
 
+import java.util.Optional;
+import java.math.BigDecimal;
 import com.burgerpizzahouse.domain.Ingredient;
 import com.burgerpizzahouse.domain.Order;
 import com.burgerpizzahouse.domain.OrderItem;
@@ -38,7 +40,9 @@ public final class Mappers {
         List<RecipeLineResponse> lines = p.getIngredients().stream()
                 .map(Mappers::toLine)
                 .toList();
-        return new ProductResponse(p.getId(), p.getName(), p.getDescription(), p.getPrice(), p.getCost(),
+        Optional<BigDecimal> recipeCost = RecipeCost.of(p);
+        return new ProductResponse(p.getId(), p.getName(), p.getDescription(), p.getPrice(),
+                recipeCost.map(Money::round).orElse(p.getCost()), p.getCost(), recipeCost.isPresent(),
                 p.getCategory(), p.getType(), p.isActive(), p.getImage(), p.getPreparationTime(),
                 p.getCreatedAt(), p.getUpdatedAt(), lines);
     }
