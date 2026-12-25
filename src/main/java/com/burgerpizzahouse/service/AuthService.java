@@ -57,8 +57,8 @@ public class AuthService {
         }
 
         throttle.clear(email, clientIp);
-        return new LoginResponse(jwt.createAccessToken(user.getId()), jwt.createRefreshToken(user.getId()),
-                "bearer", Mappers.toResponse(user));
+        return new LoginResponse(jwt.createAccessToken(user.getId(), user.getTokenVersion()),
+                jwt.createRefreshToken(user.getId(), user.getTokenVersion()), "bearer", Mappers.toResponse(user));
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +80,9 @@ public class AuthService {
             throw invalid;
         }
 
-        User user = parseUserId(claims).flatMap(users::findById).filter(User::isActive).orElseThrow(() -> invalid);
+        User user = parseUserId(claims).flatMap(users::findById)
+                .filter(u -> u.isActive() && JwtService.hasVersion(claims, u.getTokenVersion()))
+                .orElseThrow(() -> invalid);
 
         // Rotação: o refresh usado é revogado; reutilizar o token antigo deixa de funcionar.
         try {
@@ -89,7 +91,19 @@ public class AuthService {
             log.error("Redis indisponível ao revogar refresh token", e);
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, UNAVAILABLE);
         }
-        return TokenPair.bearer(jwt.createAccessToken(user.getId()), jwt.createRefreshToken(user.getId()));
+        return tokensFor(user);
+    }
+
+    /** Par de tokens novo para o usuário (usado depois da troca da própria senha). */
+    @Transactional(readOnly = true)
+    public TokenPair issueTokens(Long userId) {
+        return users.findById(userId).map(this::tokensFor)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Não autenticado"));
+    }
+
+    private TokenPair tokensFor(User user) {
+        return TokenPair.bearer(jwt.createAccessToken(user.getId(), user.getTokenVersion()),
+                jwt.createRefreshToken(user.getId(), user.getTokenVersion()));
     }
 
     /** Revoga o refresh token (blacklist até expirar). Token inválido/expirado: já não vale nada. */
