@@ -67,6 +67,7 @@ public final class FinanceDtos {
             BigDecimal operatingExpenses,
             BigDecimal operatingProfit,
             BigDecimal operatingMarginPercent,
+            BigDecimal refunds,
             BigDecimal cashIn,
             BigDecimal cashOut,
             BigDecimal cashBalance,
