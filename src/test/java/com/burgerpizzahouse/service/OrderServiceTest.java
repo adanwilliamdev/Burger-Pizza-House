@@ -50,7 +50,8 @@ class OrderServiceTest {
         audits = mock(AuditLogRepository.class);
         AppProperties props = new AppProperties("development", "America/Sao_Paulo", "", null, null, null);
         service = new OrderService(orders, products, recipeLines, ingredients, movements, audits,
-                mock(UserRepository.class), mock(JdbcTemplate.class), mock(ApplicationEventPublisher.class), props);
+                mock(UserRepository.class), mock(JdbcTemplate.class), mock(ApplicationEventPublisher.class), props,
+                mock(com.burgerpizzahouse.repository.RefundRepository.class));
     }
 
     private Product product(long id, String price, boolean active) {
