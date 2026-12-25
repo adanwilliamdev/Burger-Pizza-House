@@ -55,21 +55,27 @@ public final class OrderDtos {
     public record StatusUpdateRequest(
             @NotNull(message = "Informe o novo status.") OrderStatus status,
             String cancelReason,
-            Boolean returnToStock) {
+            Boolean returnToStock,
+            /** Forma do estorno ao cancelar um pedido pago (padrão: a forma do pagamento). */
+            PaymentMethod refundMethod) {
     }
 
     public record PaymentRequest(
             @DecimalMin(value = "0", message = "O valor recebido não pode ser negativo.") BigDecimal amountReceived) {
     }
 
-    public record MethodTotal(PaymentMethod method, int count, BigDecimal amount) {
+    public record MethodTotal(PaymentMethod method, int count, BigDecimal amount, BigDecimal refunded) {
     }
 
-    /** Fechamento de caixa de um dia: recebido por forma de pagamento, a receber e cancelamentos. */
+    public record RefundResponse(BigDecimal amount, PaymentMethod method, String userName, Instant refundedAt) {
+    }
+
+    /** Fechamento de caixa de um dia (valores recebidos já descontados os estornos): recebido por forma de pagamento, a receber e cancelamentos. */
     public record CashClosingResponse(
             java.time.LocalDate date,
             List<MethodTotal> byMethod,
             BigDecimal totalReceived,
+            BigDecimal totalRefunded,
             BigDecimal totalReceivable,
             int receivableCount,
             int cancelledCount) {
