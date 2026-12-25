@@ -1,5 +1,9 @@
 package com.burgerpizzahouse.web;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.burgerpizzahouse.security.AppUserDetails;
 import com.burgerpizzahouse.dto.UserDtos.UserCreateRequest;
 import com.burgerpizzahouse.dto.UserDtos.UserResponse;
 import com.burgerpizzahouse.service.BusinessException;
@@ -57,5 +61,42 @@ public class UserViewController {
         form.setPassword(null);
         model.addAttribute("errors", errors);
         return "users/form";
+    }
+
+    @PostMapping("/users/{id:\\d+}/active")
+    public String setActive(@PathVariable Long id, @RequestParam boolean active,
+                            @AuthenticationPrincipal AppUserDetails me, RedirectAttributes redirect) {
+        try {
+            UserResponse user = users.setActive(me.getId(), id, active);
+            redirect.addFlashAttribute("success",
+                    "Usuário \"" + user.name() + "\" " + (active ? "reativado." : "desativado."));
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users";
+    }
+
+    @GetMapping("/users/{id:\\d+}/password")
+    public String passwordForm(@PathVariable Long id, Model model, RedirectAttributes redirect) {
+        try {
+            model.addAttribute("user", users.get(id));
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:/users";
+        }
+        return "users/password";
+    }
+
+    @PostMapping("/users/{id:\\d+}/password")
+    public String resetPassword(@PathVariable Long id, @RequestParam String password,
+                                @AuthenticationPrincipal AppUserDetails me, RedirectAttributes redirect) {
+        try {
+            users.resetPassword(me.getId(), id, password);
+            redirect.addFlashAttribute("success", "Senha redefinida. As sessões abertas do usuário foram encerradas.");
+            return "redirect:/users";
+        } catch (BusinessException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:/users/" + id + "/password";
+        }
     }
 }
