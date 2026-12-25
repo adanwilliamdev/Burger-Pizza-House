@@ -12,10 +12,12 @@ import com.burgerpizzahouse.domain.Order;
 import com.burgerpizzahouse.domain.OrderStatus;
 import com.burgerpizzahouse.dto.OrderDtos.OrderSummaryResponse;
 import com.burgerpizzahouse.repository.AuditLogRepository;
+import com.burgerpizzahouse.repository.CouponRepository;
 import com.burgerpizzahouse.repository.IngredientRepository;
 import com.burgerpizzahouse.repository.OrderRepository;
 import com.burgerpizzahouse.repository.ProductIngredientRepository;
 import com.burgerpizzahouse.repository.ProductRepository;
+import com.burgerpizzahouse.repository.RefundRepository;
 import com.burgerpizzahouse.repository.StockMovementRepository;
 import com.burgerpizzahouse.repository.UserRepository;
 import com.burgerpizzahouse.service.OrderService.OrderFilter;
@@ -42,7 +44,8 @@ class OrderListingTest {
         AppProperties props = new AppProperties("development", "America/Sao_Paulo", "", null, null, null);
         service = new OrderService(orders, mock(ProductRepository.class), mock(ProductIngredientRepository.class),
                 mock(IngredientRepository.class), mock(StockMovementRepository.class), mock(AuditLogRepository.class),
-                mock(UserRepository.class), mock(JdbcTemplate.class), mock(ApplicationEventPublisher.class), props);
+                mock(UserRepository.class), mock(JdbcTemplate.class), mock(ApplicationEventPublisher.class), props,
+                mock(RefundRepository.class), mock(ApprovalPolicy.class), mock(CouponRepository.class));
     }
 
     private static OrderFilter noFilter() {
