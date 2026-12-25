@@ -35,7 +35,7 @@
         <div class="summary-total"><span>Lucro bruto</span><span th:text="${@fmt.money(s.grossProfit())}">R$ 0,00</span></div>
         <div class="summary-row"><span>(−) Despesas operacionais pagas</span><span th:text="${@fmt.money(s.operatingExpenses())}">R$ 0,00</span></div>
         <div class="summary-total"><span>Resultado operacional</span><span th:text="${@fmt.money(s.operatingProfit())}">R$ 0,00</span></div>
-        <p class="small muted">O custo das mercadorias vem do custo cadastrado em cada produto. As compras de insumos não entram nas despesas porque esse custo já está no item acima.</p>
+        <p class="small muted">O custo das mercadorias é o gravado em cada item no momento da venda (pela receita ou, sem receita, pelo custo manual do produto). As compras de insumos não entram nas despesas porque esse custo já está no item acima.</p>
         <p class="small muted" th:if="${!hasRevenue}">Sem vendas neste mês.</p>
       </div>
     </div>
@@ -43,7 +43,8 @@
     <div class="card">
       <div class="card-header"><h2 class="card-title">Fluxo de caixa</h2></div>
       <div class="card-body stack-sm">
-        <div class="summary-row"><span>(+) Recebido de pedidos</span><span th:text="${@fmt.money(s.cashIn())}">R$ 0,00</span></div>
+        <div class="summary-row"><span>(+) Recebido de pedidos, já sem estornos</span><span th:text="${@fmt.money(s.cashIn())}">R$ 0,00</span></div>
+        <p class="small muted" th:if="${s.refunds().signum() > 0}" th:text="'Estornos no mês: ' + ${@fmt.money(s.refunds())}"></p>
         <div class="summary-row"><span>(−) Despesas pagas (inclui compras)</span><span th:text="${@fmt.money(s.cashOut())}">R$ 0,00</span></div>
         <div class="summary-total"><span>Saldo do mês</span><span th:text="${@fmt.money(s.cashBalance())}">R$ 0,00</span></div>
         <div class="summary-row"><span>Ainda a pagar (todas as datas)</span><span th:text="${@fmt.money(s.openTotal())} + ' · ' + ${s.openCount()} + ' conta(s)'">R$ 0,00</span></div>
