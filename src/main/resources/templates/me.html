@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Meu perfil', 'me', ~{::section})}">
 <body>
-<section>
+<section class="stack">
   <div class="card mw-480">
     <div class="card-header"><h2 class="card-title" th:text="${profile.name()}">Nome</h2></div>
     <div class="card-body stack-sm">
@@ -10,6 +10,19 @@
       <p><span class="muted">Usuário desde: </span><span th:text="${@fmt.dateTime(profile.createdAt())}"></span></p>
     </div>
   </div>
+
+  <form class="card mw-480" method="post" th:action="@{/me/password}">
+    <div class="card-header"><h2 class="card-title">Trocar senha</h2></div>
+    <div class="card-body stack-sm gap-16">
+      <div class="field"><label for="currentPassword">Senha atual</label>
+        <input class="input" id="currentPassword" name="currentPassword" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="newPassword">Nova senha</label>
+        <input class="input" id="newPassword" name="newPassword" type="password" required minlength="6" maxlength="72" autocomplete="new-password"></div>
+      <div class="field"><label for="confirmation">Repita a nova senha</label>
+        <input class="input" id="confirmation" name="confirmation" type="password" required minlength="6" maxlength="72" autocomplete="new-password"></div>
+      <button class="btn" type="submit">Trocar senha</button>
+    </div>
+  </form>
 </section>
 </body>
 </html>
