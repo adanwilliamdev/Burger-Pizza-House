@@ -1,5 +1,6 @@
 package com.burgerpizzahouse.service;
 
+import com.burgerpizzahouse.repository.RefundRepository;
 import com.burgerpizzahouse.config.AppProperties;
 import com.burgerpizzahouse.domain.ExpenseCategory;
 import com.burgerpizzahouse.domain.OrderStatus;
@@ -23,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li><b>Resultado gerencial</b> (competência): receita e CMV dos pedidos criados no mês (cancelados não contam),
  *       menos as despesas operacionais pagas no mês. Insumos ficam de fora das despesas porque já entram no CMV.</li>
- *   <li><b>Fluxo de caixa</b>: entradas = pedidos pagos no mês; saídas = todas as despesas pagas no mês
+ *   <li><b>Fluxo de caixa</b>: entradas = pedidos pagos no mês, menos os estornos feitos no mês; saídas = todas as despesas pagas no mês
  *       (inclusive compras de insumos).</li>
  * </ul>
  */
@@ -34,13 +35,15 @@ public class FinanceService {
     private final OrderItemRepository orderItems;
     private final ExpenseRepository expenses;
     private final AppProperties props;
+    private final RefundRepository refunds;
 
     public FinanceService(OrderRepository orders, OrderItemRepository orderItems, ExpenseRepository expenses,
-                          AppProperties props) {
+                          AppProperties props, RefundRepository refunds) {
         this.orders = orders;
         this.orderItems = orderItems;
         this.expenses = expenses;
         this.props = props;
+        this.refunds = refunds;
     }
 
     @Transactional(readOnly = true)
@@ -67,12 +70,13 @@ public class FinanceService {
             }
         }
         BigDecimal operatingProfit = grossProfit.subtract(operating);
-        BigDecimal cashIn = Money.round(Money.orZero(orders.sumPaidBetween(from, to)));
+        BigDecimal refunded = Money.round(Money.orZero(refunds.sumBetween(from, to)));
+        BigDecimal cashIn = Money.round(Money.orZero(orders.sumPaidBetween(from, to))).subtract(refunded);
 
         LocalDate today = LocalDate.now(zone);
         return new FinanceSummary(target, revenue, cogs, grossProfit, Money.percent(grossProfit, revenue),
                 operating, operatingProfit, Money.percent(operatingProfit, revenue),
-                cashIn, cashOut, cashIn.subtract(cashOut), byCategory,
+                refunded, cashIn, cashOut, cashIn.subtract(cashOut), byCategory,
                 Money.round(Money.orZero(expenses.sumOpen())), expenses.countOpen(),
                 Money.round(Money.orZero(expenses.sumOverdue(today))), expenses.countOverdue(today));
     }
