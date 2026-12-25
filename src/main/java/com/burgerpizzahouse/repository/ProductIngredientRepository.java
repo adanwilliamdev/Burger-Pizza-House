@@ -12,6 +12,8 @@ public interface ProductIngredientRepository extends JpaRepository<ProductIngred
     @Query("select pi from ProductIngredient pi where pi.product.id in :productIds")
     List<ProductIngredient> findByProductIds(@Param("productIds") Collection<Long> productIds);
 
+    List<ProductIngredient> findByIngredientId(Long ingredientId);
+
     @Query("select count(pi) from ProductIngredient pi where pi.ingredient.id = :ingredientId")
     long countByIngredientId(@Param("ingredientId") Long ingredientId);
 }
