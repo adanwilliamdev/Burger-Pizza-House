@@ -1,192 +1,182 @@
-# 🔥 Burger & Pizza House
+# Burger & Pizza House
 
-<p align="center">
-  <img src="https://img.shields.io/github/actions/workflow/status/adanwilliamdev/Burger-Pizza-House/ci.yml?label=CI&logo=github" alt="CI">
-  <img src="https://img.shields.io/badge/Java-21-orange?logo=openjdk" alt="Java 21">
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot" alt="Spring Boot">
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/Redis-7-DC382D?logo=redis" alt="Redis">
-  <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT">
-</p>
+[![CI](https://img.shields.io/github/actions/workflow/status/adanwilliamdev/Burger-Pizza-House/ci.yml?label=CI&logo=github)](https://github.com/adanwilliamdev/Burger-Pizza-House/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis)
+![Licença MIT](https://img.shields.io/badge/License-MIT-blue)
 
-<p align="center">
-  <a href="https://hub.xerj.org/contributors/adanwilliamdev">
-    <img src="https://hub.xerj.org/contributors/adanwilliamdev/badge.svg" alt="XERJ Corpus Hub contributor">
-  </a>
-</p>
+ERP para hamburguerias e pizzarias: pedidos, cozinha, estoque, compras, financeiro e relatórios em uma única aplicação web, com API REST.
 
-<p align="center">
-  <strong>ERP para hamburguerias e pizzarias.</strong>
-  <br>
-  Gestão de pedidos, produtos, receitas, estoque, pagamentos e vendas em uma única plataforma.
-</p>
+## Sumário
 
----
+- [Funcionalidades](#funcionalidades)
+- [Telas](#telas)
+- [Tecnologias](#tecnologias)
+- [Como executar](#como-executar)
+- [Produção](#produção)
+- [Testes](#testes)
+- [API REST](#api-rest)
+- [Arquitetura](#arquitetura)
 
-## 📌 Sobre o projeto
+## Funcionalidades
 
-O **Burger & Pizza House** é um sistema ERP desenvolvido em Java para gerenciamento operacional de hamburguerias e pizzarias.
-
-A aplicação utiliza uma arquitetura centralizada em Spring Boot, responsável pela interface web, API REST e integração com PostgreSQL e Redis.
-
-O projeto prioriza consistência transacional, controle de concorrência, segurança e integridade dos dados.
-
-## 🛠️ Tecnologias
-
-| Categoria | Tecnologias |
+| Módulo | Recursos |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 |
-| Frontend | Thymeleaf, htmx, JavaScript, CSS |
-| Segurança | Spring Security 7, JWT, CSRF |
-| Persistência | Spring Data JPA, Hibernate 7 |
-| Banco de dados | PostgreSQL 16 |
-| Migrações | Flyway |
-| Cache | Redis 7 |
-| API | Spring MVC, springdoc-openapi |
-| Observabilidade | Spring Boot Actuator |
-| Testes | JUnit 5, Mockito, MockMvc, JaCoCo |
-| Infraestrutura | Docker, Docker Compose |
-| CI/CD | GitHub Actions |
+| Pedidos | Entrega, retirada ou mesa; carrinho com htmx; pizzas com até quatro sabores; descontos, cupons e taxa de entrega; cancelamento com estorno |
+| Cozinha | Painel com novos, em preparo e prontos; tempo de espera e alerta de atraso; atualização a cada 15 segundos |
+| Catálogo e estoque | Produtos com receitas; baixa automática; estoque mínimo; livro-razão de movimentações |
+| Clientes | Cadastro automático pelo telefone; histórico, total gasto e ticket médio |
+| Compras | Fornecedores; entrada no estoque com custo médio ponderado; geração de conta a pagar |
+| Financeiro | Pagamentos, fechamento de caixa, contas a pagar, resultado gerencial e fluxo de caixa |
+| Relatórios | Vendas por categoria, pagamento, tipo, dia e hora; margem, curva ABC e exportação CSV |
+| Cupons | Percentual ou fixo, pedido mínimo, validade e limite de usos consumido de forma atômica |
 
-## 🚀 Funcionalidades
+### Perfis de acesso
 
-### 📋 Pedidos
-- Cadastro e gerenciamento de pedidos.
-- Listagem paginada com pesquisa e filtros.
-- Carrinho dinâmico com htmx.
-- Observações por item, descontos e taxas de entrega.
-- Atendimento por entrega, retirada ou mesa.
-- Controle de status e cancelamentos.
-- Numeração sequencial e exclusiva.
+| Ação | Operador | Gerente | Admin |
+|---|:---:|:---:|:---:|
+| Pedidos, cozinha e dashboard | ✔ | ✔ | ✔ |
+| Cadastrar e consultar clientes | ✔ | ✔ | ✔ |
+| Editar ou excluir clientes | — | ✔ | ✔ |
+| Caixa, compras, fornecedores, cupons, financeiro e relatórios | — | ✔ | ✔ |
+| Alterar produtos, ingredientes e estoque | — | — | ✔ |
+| Gerenciar usuários | — | — | ✔ |
+| Desconto manual sem aprovação (padrão) | até 10% | até 100% | até 100% |
+| Cancelar pedido pago ou em preparo | com aprovação | ✔ | ✔ |
 
-### 🍕 Produtos e receitas
-- Cadastro de produtos e categorias.
-- Receitas com ingredientes e quantidades.
-- Pizzas com até quatro sabores.
-- Cálculo proporcional de consumo de ingredientes.
-- Preservação do histórico de produtos vendidos.
+A aprovação é feita com e-mail e senha de um gerente ou admin no próprio pedido (na API, campo `approval`). Os limites vêm de `DISCOUNT_OPERATOR_MAX_PERCENT` e `DISCOUNT_MANAGER_MAX_PERCENT`.
 
-### 📦 Estoque
-- Cadastro e gerenciamento de ingredientes.
-- Estoque mínimo e alertas de reposição.
-- Ajustes manuais de entrada e saída.
-- Baixa automática conforme as receitas.
-- Histórico auditável de movimentações.
-- Devolução de ingredientes em cancelamentos.
+## Telas
 
-### 📊 Dashboard
-- Faturamento e pedidos do dia.
-- Pedidos em andamento.
-- Ingredientes com estoque baixo.
-- Produtos mais vendidos.
-- Histórico de faturamento por período.
-- Faturamento = todos os pedidos não cancelados, o mesmo critério dos relatórios.
+> As imagens abaixo são de uma versão anterior da interface: o menu atual tem mais módulos.
 
-### 💳 Pagamentos e caixa
-- Registro de pagamentos.
-- Cálculo automático de troco.
-- Controle de pedidos a receber.
-- Fechamento de caixa por data.
-- Consolidação por forma de pagamento.
-
-### 🙋 Clientes
-- Cadastro automático: todo pedido com telefone válido cria (ou reaproveita) o cliente — o telefone, só com dígitos, é a chave, então "(38) 99999-0000" e "38999990000" são a mesma pessoa
-- No novo pedido, **Buscar** (ou digitar o telefone) preenche nome e endereço de quem já comprou
-- Ficha com pedidos, total gasto, ticket médio e último pedido; ranking dos melhores clientes
-- O histórico de pedidos antigos é aproveitado na migração `V4`
-
-### 🍳 Cozinha
-- Painel com os pedidos em andamento em três colunas (novos, em preparo, prontos), tempo de espera e alerta de atraso
-- Avança a etapa com um toque; a tela se atualiza sozinha a cada 15 segundos (htmx)
-
-### 🛒 Compras e fornecedores
-- Compra de mercadoria soma ao estoque, lança no livro-razão (`PURCHASE`) e recalcula o **custo médio ponderado** do ingrediente — tudo na mesma transação, com as linhas travadas em ordem de id como nos pedidos
-- Pode gerar a conta a pagar da compra (já paga ou com vencimento)
-
-### 💰 Financeiro
-- Contas a pagar por categoria, com vencidas em destaque, pagamento/estorno e lançamentos mensais recorrentes (aluguel, internet...)
-- **Resultado gerencial** do mês (receita − CMV − despesas operacionais) e **fluxo de caixa** (recebido − pago); insumos não são contados duas vezes
-
-### 📈 Relatórios
-- Vendas por categoria, forma de pagamento, tipo de pedido, dia da semana e hora do dia
-- Ranking de produtos com margem e **curva ABC**; exportação de pedidos em CSV (abre no Excel em português, protegido contra injeção de fórmula)
-
-### 🏷️ Cupons
-- Desconto percentual ou fixo, pedido mínimo, validade e limite de usos; o uso é consumido de forma atômica (`UPDATE ... WHERE used_count < max_uses`), então pedidos simultâneos nunca passam do limite
-- O cupom é aplicado na mesma transação do pedido: se falhar (esgotado, mínimo, estoque), nada é gravado
-
-### 🔐 Segurança e permissões
-
-| Perfil | Permissões |
+| Login | Dashboard |
 |---|---|
-| `ADMIN` | Gerenciamento de produtos, ingredientes, usuários e operações administrativas |
-| `MANAGER` | Operação de pedidos e consulta ao dashboard |
-| `OPERATOR` | Operação de pedidos e consulta ao dashboard |
+| ![Tela de login](docs/screenshots/login.png) | ![Dashboard](docs/screenshots/dashboard.png) |
 
----
-
-## 🖥️ Screenshots
-
-### Login e Dashboard
+| Pedidos | Novo pedido |
+|---|---|
+| ![Lista de pedidos](docs/screenshots/pedidos.png) | ![Novo pedido no desktop](docs/screenshots/novo-pedido.png) |
 
 <p align="center">
-  <img src="docs/screenshots/login.png" alt="Login" width="49%">
-  <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="49%">
+  <img src="docs/screenshots/novo-pedido-tablet.png" alt="Novo pedido no tablet" width="62%">
+  <img src="docs/screenshots/novo-pedido-celular.png" alt="Novo pedido no celular" width="26%">
 </p>
 
-### Pedidos
+<!-- Depois de rodar o workflow "Screenshots", remova este comentário e o aviso acima.
 
-<p align="center">
-  <img src="docs/screenshots/pedidos.png" alt="Lista de pedidos" width="90%">
-</p>
+| Cozinha | Clientes |
+|---|---|
+| ![Cozinha](docs/screenshots/cozinha.png) | ![Clientes](docs/screenshots/clientes.png) |
 
-### Novo pedido
+| Produtos | Ingredientes |
+|---|---|
+| ![Produtos](docs/screenshots/produtos.png) | ![Ingredientes](docs/screenshots/ingredientes.png) |
 
-<p align="center">
-  <img src="docs/screenshots/novo-pedido.png" alt="Novo pedido desktop" width="90%">
-</p>
+| Caixa | Financeiro |
+|---|---|
+| ![Caixa](docs/screenshots/caixa.png) | ![Financeiro](docs/screenshots/financeiro.png) |
 
-<p align="center">
-  <img src="docs/screenshots/novo-pedido-tablet.png" alt="Novo pedido tablet" width="62%">
-  <img src="docs/screenshots/novo-pedido-celular.png" alt="Novo pedido mobile" width="26%">
-</p>
+![Relatórios](docs/screenshots/relatorios.png)
+-->
 
-## 🏗️ Arquitetura e decisões técnicas
+## Tecnologias
 
-### Consistência e concorrência
+| Camada | Tecnologias |
+|---|---|
+| Backend | Java 21, Spring Boot 4.1, Spring Security, Spring Data JPA |
+| Interface | Thymeleaf, htmx, CSS e JavaScript |
+| Dados | PostgreSQL 16, Flyway, Redis 7 |
+| API | Spring MVC, JWT, springdoc-openapi |
+| Qualidade | JUnit 5, Mockito, MockMvc, JaCoCo |
+| Infraestrutura | Docker Compose, GitHub Actions |
 
-- Bloqueio pessimista com `SELECT ... FOR UPDATE` para proteger o estoque em operações simultâneas.
-- Bloqueio de ingredientes em ordem determinística para reduzir deadlocks.
-- Restrição `CHECK (current_stock >= 0)` no PostgreSQL.
-- Numeração de pedidos protegida por advisory lock e índice único.
-- Operações de pedido, itens, estoque e auditoria executadas em uma única transação.
-- Valores monetários e quantidades utilizando `BigDecimal` e `NUMERIC`.
+## Como executar
 
-### Integridade do estoque
+Requisitos: Docker com Docker Compose. Para rodar fora do contêiner, também Java 21 e Maven 3.9+.
 
-- Baixa automática conforme a receita dos produtos.
-- Devolução de ingredientes baseada no histórico de movimentações.
-- Prevenção de devoluções duplicadas em cancelamentos simultâneos.
-- Registro de entradas, saídas, ajustes e perdas.
-- Histórico preservado mesmo após alterações nas receitas.
+```bash
+git clone https://github.com/adanwilliamdev/Burger-Pizza-House.git
+cd Burger-Pizza-House
+docker compose up --build
+```
 
-### Autenticação e segurança
+| Serviço | Endereço |
+|---|---|
+| Aplicação | http://localhost:8080 |
+| Swagger UI (somente admin) | http://localhost:8080/docs |
+| Health / readiness | http://localhost:8080/api/health e `/api/health/ready` |
 
-- JWT com access token e refresh token.
-- Rotação e revogação de refresh tokens.
-- Identificador único `jti` e blacklist no Redis.
-- Access token com validade padrão de 15 minutos.
-- Proteção contra força bruta com bloqueio por e-mail e IP.
-- Proteção CSRF na interface web.
-- Controle de acesso por perfil.
-- Cabeçalhos CSP, HSTS, Referrer-Policy e Permissions-Policy.
-- Validação de segredos obrigatórios no ambiente de produção.
+Acesso inicial, apenas para desenvolvimento: `admin@burgerpizzahouse.com` / `admin123`.
 
-### Resiliência
+Execução local com Maven:
 
-O Redis é utilizado para cache, blacklist de tokens e controle de tentativas de autenticação. Sua indisponibilidade não impede o processamento de vendas, mantendo as operações críticas protegidas.
+```bash
+docker compose up -d postgres redis
+mvn spring-boot:run
+```
 
-## 🔄 Fluxo de criação de pedidos
+As migrações e os dados iniciais são aplicados na inicialização. As variáveis disponíveis estão em [`.env.example`](.env.example).
+
+## Produção
+
+```bash
+cp .env.prod.example .env.prod   # preencha POSTGRES_PASSWORD, REDIS_PASSWORD, JWT_SECRET_KEY e SEED_ADMIN_PASSWORD
+openssl rand -hex 32             # gera a chave JWT
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+
+Use um proxy reverso para HTTPS. Em `production`, o Swagger vem desabilitado e a aplicação recusa chave JWT ou senha inicial inseguras.
+
+### Backup
+
+O serviço `backup` grava um dump ao subir e depois um por dia em `./backups` (`BACKUP_DIR`), mantendo 14 dias (`BACKUP_KEEP_DAYS`).
+
+```bash
+DC="docker compose --env-file .env.prod -f docker-compose.prod.yml"
+$DC logs backup                                  # conferir se está rodando
+$DC exec backup sh /scripts/backup.sh            # backup manual (faça antes de atualizar)
+
+# restaurar (substitui o banco inteiro)
+$DC stop app
+$DC exec backup sh /scripts/restore.sh /backups/bph-AAAAMMDD-HHMMSS.dump
+$DC start app
+```
+
+Copie os backups para outra máquina, restrinja o acesso (contêm dados de clientes) e teste a restauração periodicamente.
+
+## Testes
+
+```bash
+mvn test                               # unitários
+docker compose up -d postgres redis
+mvn verify                             # unitários, integração e cobertura
+```
+
+Os testes de integração cobrem concorrência de pedidos, estoque, autenticação, autorização e CSRF. O relatório de cobertura fica em `target/site/jacoco/index.html`.
+
+## API REST
+
+Autenticação por `Authorization: Bearer <access_token>`. A documentação completa está em `/docs`.
+
+| Recurso | Endpoints |
+|---|---|
+| Autenticação | `POST /api/auth/login`, `/refresh`, `/logout`; `GET /api/auth/me`; `PUT /api/auth/me/password` |
+| Pedidos | `GET/POST /api/orders`; `GET /api/orders/{id}`; `POST /api/orders/{id}/status` e `/payment`; `GET /api/orders/{id}/refund` |
+| Caixa e painel | `GET /api/orders/cash-closing?date=AAAA-MM-DD`; `GET /api/dashboard?days=7` |
+| Catálogo | `/api/products`, `/api/ingredients`; `POST /api/ingredients/{id}/stock` |
+| Clientes | `/api/customers`, `/api/customers/{id}`, `/api/customers/by-phone?phone=` |
+| Cupons | `/api/coupons`; `GET /api/coupons/validate?code=&subtotal=` |
+| Gestão | `GET /api/reports/sales?start_date=&end_date=`; `GET /api/finance/summary?month=AAAA-MM` |
+| Usuários (admin) | `GET/POST /api/users`; `PUT /api/users/{id}/active` e `/password` |
+
+`POST /api/orders` aceita o campo opcional `coupon_code`.
+
+## Arquitetura
+
+Aplicação Spring Boot única (interface web e API) sobre PostgreSQL, com Redis para cache, blacklist de tokens e controle de tentativas de login. A indisponibilidade do Redis não impede vendas.
 
 ```mermaid
 sequenceDiagram
@@ -196,267 +186,28 @@ sequenceDiagram
 
     C->>S: Criar pedido
     S->>DB: Buscar produtos e receitas
-    S->>S: Validar e calcular consumo
-    S->>DB: SELECT FOR UPDATE
-
+    S->>DB: Travar ingredientes (SELECT FOR UPDATE)
     alt Estoque insuficiente
-        S-->>C: HTTP 409 Conflict
+        S-->>C: 409 Conflict
     else Estoque disponível
-        S->>DB: Advisory lock e numeração
-        S->>DB: Registrar pedido e itens
-        S->>DB: Baixar estoque e registrar auditoria
-        S-->>C: HTTP 201 Created
+        S->>DB: Numerar, gravar pedido, baixar estoque e auditar
+        S-->>C: 201 Created
     end
 ```
 
-## 🗄️ Modelo de dados
+Principais decisões:
 
-```mermaid
-erDiagram
-    USERS ||--o{ ORDERS : registra
-    ORDERS ||--|{ ORDER_ITEMS : contem
-    PRODUCTS ||--o{ ORDER_ITEMS : vendido_em
-    PRODUCTS ||--o{ PRODUCT_INGREDIENTS : receita
-    INGREDIENTS ||--o{ PRODUCT_INGREDIENTS : usado_em
-    INGREDIENTS ||--o{ STOCK_MOVEMENTS : movimentacoes
-    ORDERS ||--o{ STOCK_MOVEMENTS : baixa_devolucao
-    USERS ||--o{ AUDIT_LOGS : gera
-```
-
-## 🐳 Executando o projeto
-
-### Pré-requisitos
-
-- Java 21
-- Docker e Docker Compose
-- Maven 3.9+ (execução local)
-
-### Docker Compose
-
-```bash
-git clone https://github.com/adanwilliamdev/Burger-Pizza-House.git
-
-cd Burger-Pizza-House
-
-docker compose up --build
-```
-
-A aplicação estará disponível em:
-
-| Serviço | URL |
-|---|---|
-| Aplicação | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/docs |
-| Health | http://localhost:8080/api/health |
-| Readiness | http://localhost:8080/api/health/ready |
-
-**Credenciais iniciais:**
+- **Consistência:** pedido, estoque e auditoria em uma transação; ingredientes travados em ordem de id; `CHECK (current_stock >= 0)`.
+- **Numeração:** advisory lock e índice único.
+- **Valores:** `BigDecimal` e `NUMERIC`.
+- **Segurança:** access token de 15 minutos com rotação de refresh token, CSRF na interface web, bloqueio contra força bruta e cabeçalhos CSP e HSTS.
 
 ```text
-E-mail: admin@burgerpizzahouse.com
-Senha: admin123
+src/main/java/com/burgerpizzahouse/   api, web, service, repository, domain, dto, security, config
+src/main/resources/                   db/migration, templates, static
+docs/screenshots/                     imagens e script de captura
 ```
 
-### Execução local
+## Licença
 
-Inicie PostgreSQL e Redis:
-
-```bash
-docker compose up -d postgres redis
-```
-
-Execute a aplicação:
-
-```bash
-mvn spring-boot:run
-```
-
-As migrações Flyway e os dados iniciais são executados automaticamente.
-
-## 🚀 Ambiente de produção
-
-Configure os segredos:
-
-```bash
-cp .env.prod.example .env.prod
-```
-
-Preencha as variáveis:
-
-```env
-POSTGRES_PASSWORD=
-REDIS_PASSWORD=
-JWT_SECRET_KEY=
-SEED_ADMIN_PASSWORD=
-```
-
-Gere uma chave JWT:
-
-```bash
-openssl rand -hex 32
-```
-
-Inicie o ambiente:
-
-```bash
-docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
-```
-
-O ambiente de produção utiliza:
-- PostgreSQL e Redis em rede interna.
-- Redis autenticado e com persistência.
-- Segredos externos ao código-fonte.
-- Swagger desabilitado por padrão.
-- HTTPS através de proxy reverso.
-- Validação de credenciais administrativas e chaves JWT.
-
-## 💾 Backup do Postgres
-
-Em produção, o serviço `backup` do `docker-compose.prod.yml` grava um dump ao subir e depois um por dia em
-`./backups` (mude com `BACKUP_DIR`) e apaga os com mais de `BACKUP_KEEP_DAYS` dias (padrão 14).
-
-```bash
-DC="docker compose --env-file .env.prod -f docker-compose.prod.yml"
-$DC logs backup                                  # conferir se está rodando
-$DC exec backup sh /scripts/backup.sh            # backup manual (faça antes de atualizar)
-
-# restaurar: substitui o banco inteiro
-$DC stop app
-$DC exec backup sh /scripts/restore.sh /backups/bph-AAAAMMDD-HHMMSS.dump
-$DC start app
-```
-
-- **Copie os backups para outra máquina** (nuvem ou outro computador). Se o disco do servidor falhar, a pasta
-  local se perde junto com o banco.
-- Os arquivos contêm dados de clientes e senhas em hash: restrinja o acesso a eles.
-- Teste a restauração de tempos em tempos em um ambiente separado.
-
-## 🛂 Limites por perfil
-
-| Ação | Operador | Gerente | Admin |
-|---|---|---|---|
-| Desconto manual (% do subtotal) | até 10% | até 100% | até 100% |
-| Cancelar pedido pago ou em preparo | com aprovação | sim | sim |
-
-Acima do limite, um gerente ou admin informa e-mail e senha no próprio pedido (na API, campo `approval`).
-Os percentuais vêm de `DISCOUNT_OPERATOR_MAX_PERCENT` e `DISCOUNT_MANAGER_MAX_PERCENT`.
-
-## 🧪 Testes
-
-```bash
-# Testes unitários
-mvn test
-
-# Testes de integração e cobertura
-mvn verify
-```
-
-Para os testes de integração, inicie PostgreSQL e Redis:
-
-```bash
-docker compose up -d postgres redis
-```
-
-### Cenários cobertos
-
-- Concorrência na criação de pedidos.
-- Integridade e baixa de estoque.
-- Cancelamentos e devoluções simultâneas.
-- Unicidade da numeração de pedidos.
-- Autenticação e rotação de tokens.
-- Revogação de sessões.
-- Autorização por perfil.
-- Proteção CSRF.
-- Validação de regras de negócio.
-
-Relatório JaCoCo:
-
-```text
-target/site/jacoco/index.html
-```
-
-## 🔌 API REST
-
-Prefixo: `/api`
-
-Autenticação:
-
-```http
-Authorization: Bearer <access_token>
-```
-
-| Recurso | Endpoints |
-|---|---|
-| Autenticação | `POST /api/auth/login`, `/refresh`, `/logout` |
-| Usuário autenticado | `GET /api/auth/me` |
-| Pedidos | `GET/POST /api/orders` |
-| Detalhes do pedido | `GET /api/orders/{id}` |
-| Status | `POST /api/orders/{id}/status` |
-| Pagamento | `POST /api/orders/{id}/payment` |
-| Produtos | `GET /api/products` |
-| Ingredientes | `GET /api/ingredients` |
-| Estoque | `POST /api/ingredients/{id}/stock` |
-| Usuários | `GET/POST /api/users` |
-| Ativar/desativar e redefinir senha (ADMIN) | `PUT /api/users/{id}/active`, `PUT /api/users/{id}/password` |
-| Trocar a própria senha | `PUT /api/auth/me/password` |
-| Estorno de um pedido | `GET /api/orders/{id}/refund` |
-| Dashboard | `GET /api/dashboard?days=7` |
-| Fechamento de caixa | `GET /api/orders/cash-closing?date=AAAA-MM-DD` |
-
-Documentação interativa:
-
-- `/docs`
-- `/v3/api-docs`
-
-### Novos endpoints
-
-| Método | Rota | Perfil |
-|--------|------|--------|
-| GET | `/api/customers?q=&limit=&page=` | todos |
-| GET | `/api/customers/by-phone?phone=` | todos |
-| GET / POST | `/api/customers`, `/api/customers/{id}` | todos |
-| PUT / DELETE | `/api/customers/{id}` | ADMIN, MANAGER |
-| GET | `/api/coupons/validate?code=&subtotal=` | todos |
-| GET / POST / PUT | `/api/coupons` | ADMIN, MANAGER |
-| GET | `/api/reports/sales?start_date=&end_date=` | ADMIN, MANAGER |
-| GET | `/api/finance/summary?month=AAAA-MM` | ADMIN, MANAGER |
-
-`POST /api/orders` aceita o campo opcional `coupon_code`.
-
-## 📁 Estrutura do projeto
-
-```text
-src/main/
-├── java/com/burgerpizzahouse/
-│   ├── config/
-│   ├── domain/
-│   ├── repository/
-│   ├── service/
-│   ├── security/
-│   ├── api/
-│   ├── dto/
-│   └── web/
-│
-└── resources/
-    ├── db/migration/
-    ├── templates/
-    └── static/
-        ├── css/
-        ├── js/
-        └── favicon/
-
-docs/
-└── screenshots/
-```
-
-## 📄 Licença
-
-Este projeto está sob a licença [MIT](LICENSE).
-
----
-
-<p align="center">
-  Desenvolvido com ☕ Java 21 e Spring Boot.
-  <br>
-  <strong>Burger & Pizza House</strong>
-</p>
+Distribuído sob a licença [MIT](LICENSE).
