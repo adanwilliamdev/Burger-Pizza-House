@@ -1,5 +1,11 @@
 package com.burgerpizzahouse.service;
 
+import java.util.TreeSet;
+import java.util.Optional;
+import com.burgerpizzahouse.dto.OrderDtos.RefundResponse;
+import com.burgerpizzahouse.repository.RefundRepository;
+import com.burgerpizzahouse.domain.User;
+import com.burgerpizzahouse.domain.Refund;
 import com.burgerpizzahouse.config.AppProperties;
 import com.burgerpizzahouse.domain.AuditLog;
 import com.burgerpizzahouse.domain.Category;
@@ -81,11 +87,13 @@ public class OrderService {
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
     private final AppProperties props;
+    private final RefundRepository refunds;
 
     public OrderService(OrderRepository orders, ProductRepository products, ProductIngredientRepository recipeLines,
                         IngredientRepository ingredients, StockMovementRepository movements,
                         AuditLogRepository audits, UserRepository users, JdbcTemplate jdbc,
-                        ApplicationEventPublisher events, AppProperties props) {
+                        ApplicationEventPublisher events, AppProperties props,
+                        RefundRepository refunds) {
         this.orders = orders;
         this.products = products;
         this.recipeLines = recipeLines;
@@ -96,6 +104,7 @@ public class OrderService {
         this.jdbc = jdbc;
         this.events = events;
         this.props = props;
+        this.refunds = refunds;
     }
 
     // ------------------------------------------------------------------ consulta
@@ -181,6 +190,7 @@ public class OrderService {
 
         BigDecimal subtotal = BigDecimal.ZERO;
         List<OrderItem> items = new ArrayList<>();
+        List<List<Product>> flavorsByItem = new ArrayList<>(); // todos os sabores de cada item, para o custo
         // consumo de estoque por produto (fracionado no meio a meio) e produtos cujas receitas serão lidas
         List<UnitLine> unitLines = new ArrayList<>();
         Set<Long> recipeProductIds = new LinkedHashSet<>(productIds);
@@ -204,6 +214,10 @@ public class OrderService {
             items.add(new OrderItem(product, item.quantity(), unitPrice, totalPrice,
                     blankToNull(item.notes()), otherFlavors.stream().map(Product::getName).toList()));
 
+            List<Product> allFlavors = new ArrayList<>(otherFlavors);
+            allFlavors.add(0, product);
+            flavorsByItem.add(allFlavors);
+
             // Estoque: cada sabor consome (quantidade / nº de sabores) da própria receita.
             BigDecimal share = BigDecimal.valueOf(item.quantity());
             if (!otherFlavors.isEmpty()) {
@@ -223,15 +237,39 @@ public class OrderService {
         }
         BigDecimal total = Money.round(subtotal.subtract(discount).add(deliveryFee));
 
-        // --- estoque: soma por ingrediente, trava as linhas e só então valida
+        // --- estoque: trava os ingredientes, converte as unidades, soma por ingrediente e só então valida
+        List<ProductIngredient> lines = recipeLines.findByProductIds(recipeProductIds);
+        // Só o id aqui: ler qualquer outro dado antes do lock deixaria o saldo desatualizado em memória.
+        Set<Long> ingredientIds = new TreeSet<>();
+        lines.forEach(line -> ingredientIds.add(line.getIngredient().getId()));
+        Map<Long, Ingredient> locked = lockIngredients(ingredientIds);
+
         Map<Long, List<RecipeEntry>> recipes = new HashMap<>();
-        for (ProductIngredient pi : recipeLines.findByProductIds(recipeProductIds)) {
-            recipes.computeIfAbsent(pi.getProduct().getId(), k -> new ArrayList<>())
-                    .add(new RecipeEntry(pi.getIngredient().getId(), pi.getQuantity()));
+        Map<Long, BigDecimal> recipeCosts = new HashMap<>();
+        for (ProductIngredient line : lines) {
+            Ingredient ingredient = locked.get(line.getIngredient().getId());
+            if (!Units.compatible(line.getUnit(), ingredient.getUnit())) {
+                throw new BusinessException("Corrija a receita de \"" + line.getProduct().getName() + "\": \""
+                        + ingredient.getName() + "\" está em " + ingredient.getUnit() + " e a receita usa "
+                        + line.getUnit() + ".");
+            }
+            BigDecimal quantity = Units.convert(line.getQuantity(), line.getUnit(), ingredient.getUnit());
+            recipes.computeIfAbsent(line.getProduct().getId(), k -> new ArrayList<>())
+                    .add(new RecipeEntry(ingredient.getId(), quantity));
+            recipeCosts.merge(line.getProduct().getId(), quantity.multiply(ingredient.getCostPerUnit()),
+                    BigDecimal::add);
+        }
+        // Custo do item: média dos sabores. Sabor sem receita usa o custo manual do produto.
+        for (int i = 0; i < items.size(); i++) {
+            List<Product> flavors = flavorsByItem.get(i);
+            BigDecimal cost = BigDecimal.ZERO;
+            for (Product flavor : flavors) {
+                cost = cost.add(recipeCosts.getOrDefault(flavor.getId(), flavor.getCost()));
+            }
+            items.get(i).setUnitCost(cost.divide(BigDecimal.valueOf(flavors.size()), 4, RoundingMode.HALF_UP));
         }
         Map<Long, BigDecimal> required = StockCalculator.aggregateRequiredUnits(unitLines, recipes);
 
-        Map<Long, Ingredient> locked = lockIngredients(required.keySet());
         Map<Long, BigDecimal> available = new HashMap<>();
         Map<Long, String> names = new HashMap<>();
         locked.forEach((id, ing) -> {
@@ -294,6 +332,16 @@ public class OrderService {
     @Transactional
     public OrderResponse updateStatus(Long orderId, OrderStatus newStatus, Long userId,
                                       String cancelReason, Boolean returnToStock) {
+        return updateStatus(orderId, newStatus, userId, cancelReason, returnToStock, null);
+    }
+
+    /**
+     * Como acima. Se o pedido cancelado já estava pago, o estorno do total é registrado na mesma transação;
+     * {@code refundMethod} é a forma da devolução (padrão: a forma do pagamento).
+     */
+    @Transactional
+    public OrderResponse updateStatus(Long orderId, OrderStatus newStatus, Long userId, String cancelReason,
+                                      Boolean returnToStock, PaymentMethod refundMethod) {
         // Relê o pedido com lock: dois "cancelar" simultâneos não podem devolver o estoque duas vezes.
         Order order = orders.findByIdForUpdate(orderId)
                 .orElseThrow(() -> BusinessException.notFound("Pedido não encontrado."));
@@ -321,6 +369,11 @@ public class OrderService {
             auditDetails += giveBack ? " (insumos devolvidos ao estoque)" : " (perda: insumos NÃO devolvidos)";
             if (reason != null) {
                 auditDetails += " — motivo: " + reason;
+            }
+            if (order.isPaid()) {
+                PaymentMethod method = refundMethod == null ? order.getPaymentMethod() : refundMethod;
+                refunds.save(new Refund(order.getId(), order.getTotal(), method, userId, Instant.now()));
+                auditDetails += " — estorno de " + order.getTotal().toPlainString() + " (" + method.name() + ")";
             }
         }
 
@@ -369,18 +422,27 @@ public class OrderService {
         Instant to = day.plusDays(1).atStartOfDay(props.zone()).toInstant();
 
         Map<PaymentMethod, BigDecimal> amounts = new EnumMap<>(PaymentMethod.class);
+        Map<PaymentMethod, BigDecimal> refunded = new EnumMap<>(PaymentMethod.class);
         Map<PaymentMethod, Integer> counts = new EnumMap<>(PaymentMethod.class);
         BigDecimal received = BigDecimal.ZERO;
+        BigDecimal totalRefunded = BigDecimal.ZERO;
         for (Order o : orders.findByPaidTrueAndPaidAtGreaterThanEqualAndPaidAtLessThan(from, to)) {
             // valor líquido: o que ficou no caixa (total), sem o troco devolvido
             amounts.merge(o.getPaymentMethod(), o.getTotal(), BigDecimal::add);
             counts.merge(o.getPaymentMethod(), 1, Integer::sum);
             received = received.add(o.getTotal());
         }
+        // o estorno sai do caixa no dia em que foi feito, não no dia do pagamento
+        for (Refund r : refunds.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(from, to)) {
+            refunded.merge(r.getMethod(), r.getAmount(), BigDecimal::add);
+            totalRefunded = totalRefunded.add(r.getAmount());
+        }
         List<MethodTotal> byMethod = new ArrayList<>();
         for (PaymentMethod method : PaymentMethod.values()) {
-            if (counts.containsKey(method)) {
-                byMethod.add(new MethodTotal(method, counts.get(method), Money.round(amounts.get(method))));
+            if (counts.containsKey(method) || refunded.containsKey(method)) {
+                BigDecimal out = refunded.getOrDefault(method, BigDecimal.ZERO);
+                byMethod.add(new MethodTotal(method, counts.getOrDefault(method, 0),
+                        Money.round(amounts.getOrDefault(method, BigDecimal.ZERO).subtract(out)), Money.round(out)));
             }
         }
 
@@ -392,8 +454,16 @@ public class OrderService {
         }
         int cancelled = (int) orders.countByStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 OrderStatus.CANCELLED, from, to);
-        return new CashClosingResponse(day, byMethod, Money.round(received), Money.round(toReceive),
-                receivable.size(), cancelled);
+        return new CashClosingResponse(day, byMethod, Money.round(received.subtract(totalRefunded)),
+                Money.round(totalRefunded), Money.round(toReceive), receivable.size(), cancelled);
+    }
+
+    /** Estorno do pedido, se houver. */
+    @Transactional(readOnly = true)
+    public Optional<RefundResponse> findRefund(Long orderId) {
+        return refunds.findByOrderId(orderId).map(r -> new RefundResponse(r.getAmount(), r.getMethod(),
+                r.getUserId() == null ? null : users.findById(r.getUserId()).map(User::getName).orElse(null),
+                r.getCreatedAt()));
     }
 
     /** Devolve ao estoque o que o pedido consumiu, conforme o livro-razão (só quando o cancelamento pede). */
