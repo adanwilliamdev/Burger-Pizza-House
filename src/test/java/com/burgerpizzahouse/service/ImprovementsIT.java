@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.burgerpizzahouse.domain.Category;
+import com.burgerpizzahouse.domain.DiscountType;
+import com.burgerpizzahouse.dto.CouponDtos.CouponRequest;
+import com.burgerpizzahouse.dto.OrderDtos.ApprovalRequest;
 import com.burgerpizzahouse.domain.OrderStatus;
 import com.burgerpizzahouse.domain.OrderType;
 import com.burgerpizzahouse.domain.PaymentMethod;
@@ -29,6 +32,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class ImprovementsIT {
 
+    @Autowired
+    CheckoutService checkout;
+    @Autowired
+    jakarta.persistence.EntityManager entityManager;
+    @Autowired
+    CouponService coupons;
     @Autowired
     OrderService orders;
     @Autowired
@@ -76,6 +85,30 @@ class ImprovementsIT {
         var after = orders.cashClosing(null);
         assertNumber(before.totalReceived().toPlainString(), after.totalReceived());
         assertNumber(before.totalRefunded().add(new BigDecimal("50")).toPlainString(), after.totalRefunded());
+    }
+
+    @Test
+    void operatorNeedsManagerForBigDiscountAndCancellingReturnsTheCoupon() {
+        String s = UUID.randomUUID().toString().substring(0, 6);
+        var product = products.create(new ProductRequest("Suco-" + s, null, new BigDecimal("100"), null,
+                Category.DRINK, null, null, null, null, List.of()));
+        var operator = userService.create(new UserCreateRequest("Operador", s + "@op.com", Role.OPERATOR, "senha123"));
+        userService.create(new UserCreateRequest("Gerente", s + "@ger.com", Role.MANAGER, "senha123"));
+        var coupon = coupons.create(new CouponRequest("VOLTA" + s, null, DiscountType.FIXED, BigDecimal.TEN, null, 1,
+                null, true), adminId());
+        var items = List.of(new OrderItemRequest(product.id(), 1, null, null));
+
+        var tooMuch = new OrderCreateRequest(null, null, null, OrderType.TAKEAWAY, PaymentMethod.PIX, items,
+                new BigDecimal("50"), null, null);
+        assertThrows(BusinessException.class, () -> orders.create(operator.id(), tooMuch));
+        var approved = new OrderCreateRequest(null, null, null, OrderType.TAKEAWAY, PaymentMethod.PIX, items,
+                new BigDecimal("50"), null, null, coupon.code(), new ApprovalRequest(s + "@ger.com", "senha123"));
+        var order = checkout.create(operator.id(), approved, "127.0.0.1");
+        assertNumber("40", order.total());
+
+        orders.updateStatus(order.id(), OrderStatus.CANCELLED, operator.id());
+        entityManager.clear(); // o contador é alterado direto no banco
+        coupons.requireUsable(coupon.code()); // o único uso voltou a ficar disponível
     }
 
     @Test
