@@ -71,11 +71,11 @@ public class DashboardService {
         Instant windowStart = today.minusDays(days - 1L).atStartOfDay(zone).toInstant();
 
         long totalOrders = orders.count();
-        BigDecimal totalRevenue = Money.round(Money.orZero(orders.sumTotalByStatus(OrderStatus.DELIVERED)));
+        BigDecimal totalRevenue = Money.round(Money.orZero(orders.sumTotalExcluding(OrderStatus.CANCELLED)));
         long pendingOrders = orders.countByStatusIn(OrderStatus.openStatuses());
         long todayOrders = orders.countCreatedBetween(todayStart, tomorrowStart);
         BigDecimal todayRevenue = Money.round(Money.orZero(
-                orders.sumTotalByStatusBetween(OrderStatus.DELIVERED, todayStart, tomorrowStart)));
+                orders.sumTotalExcludingBetween(OrderStatus.CANCELLED, todayStart, tomorrowStart)));
         long lowStock = ingredients.countLowStock();
 
         List<TopProduct> topProducts = new ArrayList<>();
