@@ -365,6 +365,9 @@ Authorization: Bearer <access_token>
 | Ingredientes | `GET /api/ingredients` |
 | Estoque | `POST /api/ingredients/{id}/stock` |
 | Usuários | `GET/POST /api/users` |
+| Ativar/desativar e redefinir senha (ADMIN) | `PUT /api/users/{id}/active`, `PUT /api/users/{id}/password` |
+| Trocar a própria senha | `PUT /api/auth/me/password` |
+| Estorno de um pedido | `GET /api/orders/{id}/refund` |
 | Dashboard | `GET /api/dashboard?days=7` |
 | Fechamento de caixa | `GET /api/orders/cash-closing?date=AAAA-MM-DD` |
 
